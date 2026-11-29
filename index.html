@@ -8408,10 +8408,21 @@ document.addEventListener('click',function(e){
   };
   /* 自动识别浏览器语言：仅在访客从未手动选过语言时生效（手动选择优先）
      简体中文→zh；繁体中文(zh-TW/HK/MO/Hant)→orig(原版)；意大利语→it；英语→en；其余一律→en */
-  function detectLang(){
-    var l=''; try{ l=String((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase(); }catch(e){}
+  function mapTag(l){
+    l=String(l||'').toLowerCase().replace('_','-');
     if(/^zh/.test(l)) return (/hant|-tw|-hk|-mo/.test(l)) ? 'orig' : 'zh';
     if(/^it/.test(l)) return 'it';
+    if(/^en/.test(l)) return 'en';
+    return null;
+  }
+  function detectLang(){
+    var c=[];
+    try{ var q=new URLSearchParams(location.search).get('lang'); if(q) c.push(q); }catch(e){}   /* ① 原生App通过 ?lang=zh-Hant 显式传入 */
+    try{ if(window.JH_NATIVE_LANG) c.push(window.JH_NATIVE_LANG); }catch(e){}                   /* ② App注入的变量 */
+    try{ if(navigator.languages) c=c.concat(Array.prototype.slice.call(navigator.languages)); }catch(e){}
+    try{ if(navigator.language) c.push(navigator.language); }catch(e){}
+    try{ c.push(Intl.DateTimeFormat().resolvedOptions().locale); }catch(e){}                    /* ⑤ 兜底 */
+    for(var i=0;i<c.length;i++){ var m=mapTag(c[i]); if(m) return m; }                         /* 取列表里第一个我们支持的语言 */
     return 'en';
   }
   var saved=null; try{saved=localStorage.getItem('jh-lang');}catch(e){}
