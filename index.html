@@ -7,6 +7,32 @@
 <!DOCTYPE html>
 <html lang="zh">
 <head>
+<style id="jh-lp-css">html.jh-lp body{visibility:hidden}html.jh-lp-in body{animation:jhLpIn .28s ease-out}@keyframes jhLpIn{from{opacity:0}to{opacity:1}}</style>
+<script>
+/* ═══ 防闪烁：目标语言≠页面默认渲染语言时，先隐藏 body，语言应用完再显示；2.5 秒兜底，绝不会一直白屏 ═══ */
+(function(){
+  var d=document.documentElement, done=false, T;
+  window.__jhReveal=function(){
+    if(done) return; done=true; clearTimeout(T);
+    try{ d.classList.remove('jh-lp'); d.classList.add('jh-lp-in'); setTimeout(function(){ d.classList.remove('jh-lp-in'); },400); }catch(e){}
+  };
+  try{
+    var want=(function(){
+    var s=null; try{ s=localStorage.getItem('jh-lang'); }catch(e){}
+    if(s!==null) return s;
+    var c=[]; try{ var q=new URLSearchParams(location.search).get('lang'); if(q) c.push(q); }catch(e){}
+    try{ if(window.JH_NATIVE_LANG) c.push(window.JH_NATIVE_LANG); }catch(e){}
+    try{ if(navigator.languages) c=c.concat([].slice.call(navigator.languages)); }catch(e){}
+    try{ if(navigator.language) c.push(navigator.language); }catch(e){}
+    try{ c.push(Intl.DateTimeFormat().resolvedOptions().locale); }catch(e){}
+    for(var i=0;i<c.length;i++){ var l=String(c[i]).toLowerCase().replace('_','-');
+      if(/^zh/.test(l)) return /hant|-tw|-hk|-mo/.test(l)?'orig':'zh'; if(/^it/.test(l)) return 'it'; if(/^en/.test(l)) return 'en'; }
+    return 'en';
+  })();
+    if(want!=='orig'){ d.classList.add('jh-lp'); T=setTimeout(window.__jhReveal,2500); }
+  }catch(e){ try{ d.classList.remove('jh-lp'); }catch(_){} }
+})();
+</script>
 <script>
 /* ═══ PERF PROBE：访问 ?perf=1 启用（或 localStorage.perf='1'），不加参数时完全不运行 ═══ */
 (function(){
@@ -8428,6 +8454,7 @@ document.addEventListener('click',function(e){
   var saved=null; try{saved=localStorage.getItem('jh-lang');}catch(e){}
   if(saved===null) saved=detectLang();
   if(saved!=='orig') setLang(saved,false);
+  try{ if(window.__jhReveal) window.__jhReveal(); }catch(e){}
   window.JHLang={set:function(id){setLang(id,true);},
     cur:function(){return cur;},
     ui:function(k,l){ l=l||cur; var e=ART_UI[k]; if(!e) return k; var v=(l==='orig')?null:e[l]; return v!=null?v:(e.orig!=null?e.orig:k); },
