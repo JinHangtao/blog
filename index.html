@@ -8406,7 +8406,16 @@ document.addEventListener('click',function(e){
     'placeholderMsg':{orig:'說點什麽...',zh:'说点什么...',en:'Say something...',it:'Scrivi qualcosa...'},
     'Send':{orig:'发送',zh:'发送',en:'Send',it:'Invia'}
   };
-  var saved='orig'; try{saved=localStorage.getItem('jh-lang')||'orig';}catch(e){}
+  /* 自动识别浏览器语言：仅在访客从未手动选过语言时生效（手动选择优先）
+     简体中文→zh；繁体中文(zh-TW/HK/MO/Hant)→orig(原版)；意大利语→it；英语→en；其余一律→en */
+  function detectLang(){
+    var l=''; try{ l=String((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase(); }catch(e){}
+    if(/^zh/.test(l)) return (/hant|-tw|-hk|-mo/.test(l)) ? 'orig' : 'zh';
+    if(/^it/.test(l)) return 'it';
+    return 'en';
+  }
+  var saved=null; try{saved=localStorage.getItem('jh-lang');}catch(e){}
+  if(saved===null) saved=detectLang();
   if(saved!=='orig') setLang(saved,false);
   window.JHLang={set:function(id){setLang(id,true);},
     cur:function(){return cur;},
