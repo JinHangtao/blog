@@ -298,16 +298,19 @@
   --fg-dd:   #4a4642;
   --parch:   #eae5dc;
   --cream:   #f2ede5;
-  --r:       14px;
-  --ri:      10px;   /* inner radius */
-  --sw:      276px;
-  --pad:     28px;
-  --gap:     14px;
+  --r:       .875rem;
+  --ri:      .625rem;   /* inner radius */
+  --sw:      17.25rem;
+  --pad:     1.75rem;
+  --gap:     .875rem;
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-drag:none;pointer-events:none;}
 html{scroll-behavior:auto}
+/* 大屏自适应：视口 ≤1600px 时保持 16px（13/14 寸笔记本不变），
+   超过后随宽度平滑放大，约 2560px 宽时≈22px，上限 28px。所有 rem 字号和尺寸一起等比放大 */
+html{font-size:clamp(100%, calc(100% + (100vw - 1600px) * .0004), 175%)}
 @media(hover:hover){html{scroll-behavior:smooth}}
 body{
   background:var(--bg);
@@ -510,7 +513,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   display:flex;flex-direction:column;align-items:center;text-align:center;
 }
 .sb-av{
-  width:105px;height:100px;border-radius:13px;
+  width:6.5625rem;height:6.25rem;border-radius:.8125rem;
   background:var(--card2);border:0;
   display:flex;align-items:center;justify-content:center;
   margin-bottom:12px;font-family:'Playfair Display',serif;
@@ -558,16 +561,16 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   transition:opacity 1.4s cubic-bezier(.45,0,.2,1);
 }
 .sb-av-moon{
-  position:absolute;left:0;top:50%;width:170px;height:170px;margin-top:-85px;border-radius:50%;
+  position:absolute;left:0;top:50%;width:10.625rem;height:10.625rem;margin-top:-5.3125rem;border-radius:50%;
   /* 月亮本体：边缘是一圈约 10px 的暗色羽化，没有任何亮色，移动时不会出现线或锯齿 */
   background:radial-gradient(closest-side,#141310 0%,#131210 88%,rgba(19,18,16,0) 100%);
   box-shadow:0 0 18px 6px rgba(0,0,0,.42);
-  transform:translate3d(-195px,0,0);
+  transform:translate3d(-12.1875rem,0,0);
   transition:transform 1.4s cubic-bezier(.45,0,.2,1);
   will-change:transform;
 }
 .sb-av.away .sb-av-away::before{opacity:1;transition-duration:2.2s;}
-.sb-av.away .sb-av-moon{transform:translate3d(-32px,0,0);transition-duration:2s;}
+.sb-av.away .sb-av-moon{transform:translate3d(-2rem,0,0);transition-duration:2s;}
 .sb-av.away{
   /* 暗下来后外框的那圈 1px 边线也一起消失：边框透明，且底色不再画到边框下面 */
   border-color:transparent;background-clip:padding-box;
@@ -630,7 +633,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 }
 .sb-row:last-child{border-bottom:none}
 .sb-ico{
-  width:28px;height:28px;background:var(--card2);border:1px solid var(--line2);
+  width:1.75rem;height:1.75rem;background:var(--card2);border:1px solid var(--line2);
   border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
   font-size:.7rem;color:var(--gold);
 }
@@ -645,6 +648,10 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 }
 
 .sb-nav{padding:8px}
+/* 大屏：侧栏窗口是整屏高，内容不够高时让导航卡自己撑满到底部，
+   版权行贴底，这样底部圆角边框正好包住最后一张卡，不会出现“缺一块” */
+.sb-nav{flex:1 0 auto;display:flex;flex-direction:column}
+.sb-nav .sb-foot{margin-top:auto}
 .sb-link{
   display:flex;align-items:center;gap:10px;
   padding:10px 12px;border-radius:9px;
@@ -984,7 +991,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   display:flex;flex-direction:column;
   align-items:flex-start;
   padding:0 10vw;
-  max-width:780px;
+  max-width:48.75rem;
   width:100%;
 }
 .stmt-eyebrow{
