@@ -5542,19 +5542,45 @@ function triggerStmtPoem(){
     },480);
   }
 
+  // ── 手势归属：文章（overlay）打开 / 飞行 / 刚关闭时，tab 左右滑一律不接管 ──
+  // 否则文章里的「滑动退出」手势可能同时被这里当成「滑动切 tab」，退出后列表页被切到别的 tab。
+  var artOverlayEl=document.getElementById('articleOverlay');
+  var blockUntil=0;                       // 文章刚关闭后的冷却时间戳
+  var COOLDOWN=700;                       // ms，覆盖收回动画 + 惯性余波
+  function articleBusy(){
+    if(Date.now()<blockUntil)return true;
+    if(!artOverlayEl)return false;
+    var c=artOverlayEl.classList;
+    return c.contains('art-on')||c.contains('art-flying')||c.contains('art-settle');
+  }
+  function inOverlay(t){return !!(artOverlayEl&&t&&artOverlayEl.contains(t));}
+  function cancelTrack(){tracking=false;dirLocked=null;}
+
+  document.addEventListener('articleClose',function(){ blockUntil=Date.now()+COOLDOWN; cancelTrack(); });
+  // 在文章内开始的任何触摸，结束后都额外冷却一段时间（touchend 不会冒泡到 wrap，不能靠 wrap 清状态）
+  if(artOverlayEl){
+    var _ov=function(){ blockUntil=Date.now()+COOLDOWN; cancelTrack(); };
+    artOverlayEl.addEventListener('touchstart',cancelTrack,{passive:true,capture:true});
+    artOverlayEl.addEventListener('touchend',_ov,{passive:true,capture:true});
+    artOverlayEl.addEventListener('touchcancel',_ov,{passive:true,capture:true});
+  }
+
   document.addEventListener('touchstart',function(e){
+    cancelTrack();                                    // 每次新触摸先清掉上一次残留的状态
     if(document.getElementById('lb').classList.contains('on'))return;
     if(e.touches.length>1)return;
+    if(articleBusy()||inOverlay(e.target))return;
     var rect=wrap.getBoundingClientRect();
     var tx=e.touches[0].clientX,ty=e.touches[0].clientY;
     if(tx<rect.left||tx>rect.right||ty<rect.top||ty>rect.bottom)return;
     sx=tx;sy=ty;
     tracking=true;
     dirLocked=null;
-  },{passive:true});
+  },{passive:true,capture:true});
 
   document.addEventListener('touchmove',function(e){
-    if(!tracking||e.touches.length>1)return;
+    if(!tracking)return;
+    if(e.touches.length>1||articleBusy()){cancelTrack();return;}   // 触摸中途文章打开 → 立刻放弃
     var dx=Math.abs(e.touches[0].clientX-sx);
     var dy=Math.abs(e.touches[0].clientY-sy);
     // 只要竖向分量稍微超过横向（0.6倍），立刻放弃 tracking，让原生竖向滚动完全接管
@@ -5564,8 +5590,9 @@ function triggerStmtPoem(){
   },{passive:true});
 
   wrap.addEventListener('touchend',function(e){
-    if(!tracking||dirLocked!=='h'){tracking=false;return;}
-    tracking=false;
+    var ok=tracking&&dirLocked==='h'&&!articleBusy();
+    cancelTrack();
+    if(!ok)return;
     var dx=e.changedTouches[0].clientX-sx;
     // 至少滑 38px 才觸發
     if(Math.abs(dx)<38)return;
@@ -5577,7 +5604,7 @@ function triggerStmtPoem(){
     }
   },{passive:true});
 
-  wrap.addEventListener('touchcancel',function(){tracking=false;},{passive:true});
+  wrap.addEventListener('touchcancel',cancelTrack,{passive:true});
 })();
 
 // ── Stars + Planet background ──
