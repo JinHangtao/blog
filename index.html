@@ -4357,6 +4357,65 @@ function _lbFlyOut(){
   return 350;
 }
 
+/* ══ 灯箱文字栏自适应 ══
+   电脑端文字栏浮在图片右侧；观看者屏幕大小不可控，右侧空间不足时文字会被卡在屏幕外。
+   这里在每次布局后量一次右侧剩余宽度：
+   ① 够宽            → 保持 CSS 默认宽度
+   ② 不够但 ≥ MIN_W  → 把文字栏收窄到刚好贴边（行宽变小，行数自然变多）
+   ③ 窄于 MIN_W      → 退回成「文字在图片下方」的竖排（与平板布局一致）
+   最后再把文字栏夹在屏幕上下边缘之内（收窄后行数变多、整体变高）。
+   手机（≤768px）、平板竖排、以及 3D / 摄影 / AI 的横图模式本来就是竖排，直接跳过。 */
+var LB_SIDE_GAP = 32;    // 图片与文字栏的间距（与 CSS .lb-side 的 left: calc(100% + 32px) 保持一致）
+var LB_SIDE_MARGIN = 24; // 文字栏右侧距屏幕边缘的安全距离
+var LB_SIDE_MIN_W = 120; // 文字栏最小宽度，再窄就改放图片下方
+var LB_SIDE_VMARGIN = 16;// 文字栏上下距屏幕边缘的安全距离
+
+function fitLbSide(){
+  var side  = document.getElementById('lbSide');
+  var wrap  = document.querySelector('.lb-wrap');
+  var imgEl = document.getElementById('lbImg');
+  if(!side || !wrap || !imgEl) return;
+  if(window.innerWidth <= 768) return;                         // 手机：CSS 已是竖排
+  var idx = curLbIdx;
+  var isWide = (idx>=100&&idx<=129)||(idx>=200&&idx<=208)||(idx>=300&&idx<=309);
+  if(isWide) return;                                           // 横图模式：layoutDesktop 已把文字放在图片下方
+
+  // 先回到 CSS 默认状态再量（同时清掉上一次「退回下方」时改过的图片尺寸）
+  side.style.position = ''; side.style.left = ''; side.style.top = '';
+  side.style.width = '';    side.style.marginTop = ''; side.style.transform = '';
+  imgEl.style.maxWidth = ''; imgEl.style.maxHeight = '';
+  if(getComputedStyle(side).position !== 'absolute') return;   // 平板：CSS 已改为竖排
+
+  var wr    = wrap.getBoundingClientRect();
+  var avail = window.innerWidth - (wr.right + LB_SIDE_GAP) - LB_SIDE_MARGIN;   // 图片右侧剩余宽度
+  var defW  = side.offsetWidth;
+
+  if(avail >= defW){
+    // ① 宽度足够：保持默认
+  } else if(avail >= LB_SIDE_MIN_W){
+    side.style.width = Math.floor(avail) + 'px';               // ② 收窄 → 行数变多
+  } else {
+    // ③ 实在放不下：文字放到图片下方；图片适当缩小，给文字留出高度
+    imgEl.style.maxWidth  = '74vw';
+    imgEl.style.maxHeight = '62vh';
+    var w2 = wrap.getBoundingClientRect();
+    side.style.position  = 'static';
+    side.style.transform = 'none';
+    side.style.left      = 'auto';
+    side.style.top       = 'auto';
+    side.style.width     = Math.max(LB_SIDE_MIN_W, Math.floor(w2.width)) + 'px';
+    side.style.marginTop = '14px';
+    return;
+  }
+
+  // 夹在屏幕上下边缘之内（CSS 的 translateY(-50%) 保留，只叠加修正量）
+  var r = side.getBoundingClientRect(), dy = 0;
+  if(r.bottom > window.innerHeight - LB_SIDE_VMARGIN)  dy = (window.innerHeight - LB_SIDE_VMARGIN) - r.bottom;
+  if(r.top + dy < LB_SIDE_VMARGIN)                      dy = LB_SIDE_VMARGIN - r.top;
+  if(dy) side.style.transform = 'translateY(calc(-50% + ' + dy.toFixed(1) + 'px))';
+}
+window.addEventListener('resize', function(){ if(window._lbOpen) fitLbSide(); });
+
 function _lbShow(idx, opening){
   _lbStop();
   _lbCancelAnim();
@@ -4424,7 +4483,7 @@ function _lbShow(idx, opening){
     pre.onload = null; pre.onerror = null;
     src = pre.currentSrc || pre.src;   // 若走了重试地址，用真正加载成功的那个
     commit();
-    if(window.innerWidth > 768) layoutDesktop();
+    if(window.innerWidth > 768){ layoutDesktop(); fitLbSide(); }
     afterLayout();
   }
 
@@ -8284,7 +8343,7 @@ document.addEventListener('click',function(e){
     var d=window.JHLang.work(raw,curLbIdx);
     var els=[document.getElementById('lbTitle'),document.getElementById('lbEn'),document.getElementById('lbDesc')];
     var txt=[d.title,d.en,(d.desc||'').replace(/\n\n/g,'\n')];
-    function put(){ els.forEach(function(el,i){ if(el) el.textContent=txt[i]; }); }
+    function put(){ els.forEach(function(el,i){ if(el) el.textContent=txt[i]; }); if(window.fitLbSide) fitLbSide(); }   /* 换语言后文字长度变了，重新检测文字栏 */
     if(!animate || !els[0] || !els[0].animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ put(); return; }
     var n=els.length, outs=[];
     els.forEach(function(el,i){
