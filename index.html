@@ -4484,6 +4484,63 @@ function _lbTextHide(){
   });
 }
 
+/* ── 切图时 ← → ✕ 三个按钮的位置过渡（FLIP）──
+   不同作品尺寸不同，换图后图片列变宽/变高，按钮会被挤到新位置。
+   做法：换图前记下每个按钮的位置 → 换图 + 重新布局 → 量新位置 → 用 transform 从旧位置平滑滑到新位置。
+   每个按钮单独位移（不缩放容器），所以按钮间距变化时也不会被拉伸变形。
+   若新图此刻还没有尺寸，先把按钮「钉」在旧位置，等图片 load 后再滑过去，避免中途闪到错误位置。 */
+var _lbBtnAnims = [];
+function _lbBtnEls(){
+  return ['lbPrev', 'lbNext', 'lbClose'].map(function(id){ return document.getElementById(id); })
+    .filter(function(el){ return el && el.animate; });
+}
+function _lbBtnKill(){
+  _lbBtnAnims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
+  _lbBtnAnims = [];
+}
+function _lbBtnsFirst(){
+  var bar = document.querySelector('.lb-btns');
+  if(!bar || bar.style.opacity !== '1' || _lbReduced()) return null;
+  var els = _lbBtnEls(); if(!els.length) return null;
+  return els.map(function(el){ var b = el.getBoundingClientRect(); return { x: b.left, y: b.top }; });   // 含进行中的位移，接力不跳
+}
+function _lbBtnsPlay(first){
+  var els = _lbBtnEls();
+  if(!first || els.length !== first.length) return;
+  var img = document.getElementById('lbImg');
+  function go(hold){
+    var last = els.map(function(el, i){
+      var b = el.getBoundingClientRect(), h = hold ? hold[i] : { x: 0, y: 0 };
+      return { x: b.left - h.x, y: b.top - h.y };
+    });
+    _lbBtnKill();
+    els.forEach(function(el, i){
+      var dx = first[i].x - last[i].x, dy = first[i].y - last[i].y;
+      if(Math.abs(dx) < .5 && Math.abs(dy) < .5) return;
+      _lbBtnAnims.push(el.animate(
+        [{ transform: 'translate3d(' + dx + 'px,' + dy + 'px,0)' }, { transform: 'translate3d(0,0,0)' }],
+        { duration: 640, delay: i * 28, easing: _LB_EASE, fill: 'backwards' }));
+    });
+  }
+  if(img && img.complete && img.naturalWidth){ go(null); return; }
+  // 新图尺寸未定：先钉在旧位置
+  var hold = els.map(function(el, i){ var b = el.getBoundingClientRect(); return { x: first[i].x - b.left, y: first[i].y - b.top }; });
+  _lbBtnKill();
+  els.forEach(function(el, i){
+    var tf = 'translate3d(' + hold[i].x + 'px,' + hold[i].y + 'px,0)';
+    _lbBtnAnims.push(el.animate([{ transform: tf }, { transform: tf }], { duration: 1, fill: 'forwards' }));
+  });
+  var tk = _lbTok, fired = false, timer = 0;
+  function done(){
+    if(fired) return; fired = true;
+    clearTimeout(timer);
+    img.removeEventListener('load', done); img.removeEventListener('error', done);
+    if(tk === _lbTok && window._lbOpen) go(hold);   // 已切到别的图：新一轮会从这里的位置接着算
+  }
+  img.addEventListener('load', done); img.addEventListener('error', done);
+  timer = setTimeout(done, 1500);
+}
+
 function _lbShow(idx, opening){
   _lbStop();
   _lbCancelAnim();
@@ -4557,9 +4614,11 @@ function _lbShow(idx, opening){
     src = pre.currentSrc || pre.src;   // 若走了重试地址，用真正加载成功的那个
     function run(){
       if(tok !== _lbTok) return;
+      var btnFirst = opening ? null : _lbBtnsFirst();   // 换图前按钮的位置
       commit();
       if(window.innerWidth > 768){ layoutDesktop(); fitLbSide(); }
       afterLayout();
+      if(btnFirst) _lbBtnsPlay(btnFirst);
     }
     // 图片已缓存时会立刻回来：等旧文字出场结束再换字 / 换布局，否则文字栏会带着半透明旧字跳位
     var wait = txtAnim ? _lbTxtEnd - performance.now() : 0;
@@ -4713,6 +4772,7 @@ function openLb(idx){
   var _wr = document.querySelector('.lb-wrap'); if(_wr){ _wr.style.transform = ''; _wr.style.transition = ''; }
   side.style.opacity = '0';
   _lbTextKill();
+  _lbBtnKill();
   var _lbEl = document.getElementById('lb');
   _lbEl.classList.add('on');
   _lbEl.style.visibility = 'visible';      // 不依赖 .lb 的 visibility 延迟过渡（快速开合时它会卡在 hidden）
@@ -4734,6 +4794,7 @@ function closeLb(){
   if(btns){ btns.style.transitionDuration = ''; btns.style.pointerEvents = 'none'; btns.style.opacity = '0'; }
   var sideEl = document.getElementById('lbSide');
   _lbTextHide();
+  _lbBtnKill();
   if(sideEl) sideEl.style.opacity = '0';
   var lb=document.getElementById('lb');
   lb.classList.remove('on');
