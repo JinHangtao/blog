@@ -4955,7 +4955,9 @@ document.addEventListener('keydown', function(e){
 
   // lb-zoomed（去阴影、锁滚动）只在手势开始/结束时切换，避免手势中途触发重绘
   function setZoomClass(on){ if(on !== zc){ zc = on; lb.classList.toggle('lb-zoomed', on); } }
-  function end(){ lbImg.style.willChange = ''; if(s <= 1.02) setZoomClass(false); }
+  // 放大状态下保留 will-change:transform。惯性结束时若撤掉它，浏览器会把图层按新倍率重新栅格化，
+  // 画面会在最后一刻"跳"一下/糊→清晰；只有回到 1 倍时才释放。
+  function end(){ if(s <= 1.02){ lbImg.style.willChange = ''; setZoomClass(false); } }
   function stop(){ if(anim){ cancelAnimationFrame(anim); anim = 0; } }
 
   // 图片中心(未变换) = 当前 rect 中心 - 当前位移；以中心为原点缩放，中心不受 scale 影响
@@ -5046,17 +5048,40 @@ document.addEventListener('keydown', function(e){
     var a = samples[0], b = samples[n-1], dt = (b.t - a.t) || 1;
     var vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
     if(Math.abs(vx) < .05 && Math.abs(vy) < .05){ end(); return; }
-    var last = now;
-    (function f(t){
-      var d = Math.min(32, t - last); last = t;
-      var fr = Math.exp(-d / 240); vx *= fr; vy *= fr;
-      var nx = tx + vx*d, ny = ty + vy*d;
-      if(nx < L.x0 || nx > L.x1){ nx = fit(nx, L.x0, L.x1, false); vx = 0; }
-      if(ny < L.y0 || ny > L.y1){ ny = fit(ny, L.y0, L.y1, false); vy = 0; }
+
+    // 惯性抖动的成因与修复：
+    //  1) 旧版用 rAF 回调参数当时间，而它可能早于 touchend 时刻的 performance.now()，
+    //     第一帧 d 为负 → 图片反向倒退一帧。现统一用 performance.now() 且 dt 不小于 0。
+    //  2) 旧版逐帧累加 v*d 并按帧耗时衰减，帧间隔不均匀时步长忽大忽小。
+    //     现改为按"起始时间"的闭式解：x(t)=x0+v0·τ·(1-e^(-t/τ))，与帧率无关，轨迹平滑。
+    //  3) 慢速尾段位移是小数像素，放大图在亚像素位置上反复重采样会闪烁。
+    //     现把位移吸附到设备像素网格；停止时也落在整像素上。
+    var TAU = 240, STOP = .03;
+    var dpr = window.devicePixelRatio || 1;
+    var snap = function(v){ return Math.round(v * dpr) / dpr; };
+    var x0 = tx, y0 = ty, t0 = now;
+    var doneX = false, doneY = false;
+    (function f(){
+      var t = Math.max(0, performance.now() - t0);
+      var k = TAU * (1 - Math.exp(-t / TAU));
+      var e = Math.exp(-t / TAU);
+      var nx = tx, ny = ty;
+      if(!doneX){
+        nx = x0 + vx * k;
+        if(nx < L.x0 || nx > L.x1){ nx = fit(nx, L.x0, L.x1, false); doneX = true; }
+        else if(Math.abs(vx * e) < STOP) doneX = true;
+        nx = snap(nx);
+      }
+      if(!doneY){
+        ny = y0 + vy * k;
+        if(ny < L.y0 || ny > L.y1){ ny = fit(ny, L.y0, L.y1, false); doneY = true; }
+        else if(Math.abs(vy * e) < STOP) doneY = true;
+        ny = snap(ny);
+      }
       tx = nx; ty = ny; apply();
-      if(Math.abs(vx) > .02 || Math.abs(vy) > .02) anim = requestAnimationFrame(f);
-      else { anim = 0; end(); }
-    })(last);
+      if(doneX && doneY){ anim = 0; end(); }
+      else anim = requestAnimationFrame(f);
+    })();
   }
 
   function beginPan(t){
