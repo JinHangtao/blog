@@ -4541,6 +4541,16 @@ function _lbBtnsPlay(first){
   timer = setTimeout(done, 1500);
 }
 
+/* 灯箱副标题追加公元年份：出生年 2006（2023年17岁、2022年16岁），年份 = 2006 + 年龄；范围如 Ages 14–16 → 2020–2022 */
+window._lbAddYear = function(raw, d){
+  if(!raw || !d) return d;
+  var m = String(raw.en||'').match(/Ages?\s+(\d+)(?:\s*[–-]\s*(\d+))?/);
+  if(!m) return d;
+  var y1 = 2006 + parseInt(m[1],10);
+  var y  = m[2] ? (y1 + '–' + (2006 + parseInt(m[2],10))) : String(y1);
+  return {title:d.title, en:(d.en ? d.en + ' · ' : '') + y, desc:d.desc};
+};
+
 function _lbShow(idx, opening){
   _lbStop();
   _lbCancelAnim();
@@ -4548,6 +4558,7 @@ function _lbShow(idx, opening){
   if(window._lbResetZoom) window._lbResetZoom(true);
   var d    = META[idx]||{title:'',en:'',desc:''};
   if(window.JHLang && JHLang.work) d = JHLang.work(d, idx);
+  d = window._lbAddYear(META[idx], d);
   var el   = document.querySelector('[onclick="openLb('+idx+')"]');
   var _thEl = el && el.querySelector('img');
   var src  = _thEl ? (_thEl.getAttribute('data-full') ? new URL(_thEl.getAttribute('data-full'), document.baseURI).href : _thEl.src) : '';   // 有 data-full 用大图，否则回退缩略图地址
@@ -8538,6 +8549,7 @@ document.addEventListener('click',function(e){
     if(!window._lbOpen || typeof META==='undefined' || typeof curLbIdx==='undefined') return;
     var raw=META[curLbIdx]; if(!raw) return;
     var d=window.JHLang.work(raw,curLbIdx);
+    d=window._lbAddYear(raw,d);
     var els=[document.getElementById('lbTitle'),document.getElementById('lbEn'),document.getElementById('lbDesc')];
     var txt=[d.title,d.en,(d.desc||'').replace(/\n\n/g,'\n')];
     function put(){ els.forEach(function(el,i){ if(el) el.textContent=txt[i]; }); if(window.fitLbSide) fitLbSide(); }   /* 换语言后文字长度变了，重新检测文字栏 */
