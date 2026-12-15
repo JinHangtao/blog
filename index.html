@@ -2298,6 +2298,13 @@ html,body{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;-
 .lang-btn.lang-btn{background-image:none !important}
 .lang-btn:active{transform:none}
 @media(max-width:768px){.topbar .lang-btn{display:none}}
+/* 手机端：去掉语言入口下方的横线（它会和展开的语言面板上边缘叠在一起）。仅 ≤768px 生效，桌面不变 */
+@media(max-width:768px){
+  .mob-lang::after,
+  .mob-lang:hover::after,
+  .mob-lang:focus-visible::after,
+  .mob-lang.is-open::after{content:none;display:none;transform:none}
+}
 @media(min-width:769px){.mob-lang{display:none}}
 
 /* —— 面板：从入口处向下展开 —— */
