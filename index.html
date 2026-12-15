@@ -1389,17 +1389,26 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .mob-profile.open .mob-toggle{border-color:var(--gold-d);color:var(--gold);transform:rotate(180deg)}
 /* 展开/收起：用 grid-template-rows 0fr↔1fr 做真实高度过渡（不再 display 硬切），
    卡片逐个错峰淡入 + 轻微上浮，收起时反向更快 */
-/* 版面状态(.expanded)与视觉状态(.open)分离：
-   .expanded 一次性撑开最终高度（只排版一次），
-   高度"动画"由 JS 用 transform / clip-path 在合成层完成：
-   下面的 .main 整块做 translateY 滑动，详情区用 clip-path 同步揭开，
-   全程不触发逐帧 layout，下方文字不再掉帧。 */
-.mob-details{display:none}
-.mob-profile.expanded .mob-details{display:block}
+.mob-details{
+  display:grid;
+  grid-template-rows:0fr;
+  visibility:hidden;
+}
+.mob-profile.open .mob-details{
+  grid-template-rows:1fr;
+  visibility:visible;
+}
+/* 收起动画进行中：箭头和头像立刻回到收起态，其余内容保持可见直到动画结束 */
+.mob-profile.mob-closing .mob-toggle{transform:none;border-color:var(--line2);color:var(--fg-dd)}
+.mob-profile.mob-closing .mob-av{border-radius:10px;border-color:var(--line2)}
 .mob-details-inner{
-  padding:0 16px 16px;
+  min-height:0;
+  overflow:hidden;
+  padding:0 16px;
   display:grid;grid-template-columns:1fr 1fr;gap:8px;
 }
+/* 底部 16px 留白：用占位元素代替 padding-bottom（padding 会让 0fr 收不到 0） */
+.mob-details-inner::after{content:'';grid-column:1/-1;height:8px}
 .mob-info-item{
   background:var(--card2);border:1px solid var(--line2);border-radius:9px;
   padding:10px 12px;
@@ -1419,6 +1428,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .mob-profile.open .mob-info-item:nth-child(3){--sd:.20s}
 .mob-profile.open .mob-info-item:nth-child(4){--sd:.25s}
 @media(prefers-reduced-motion:reduce){
+  .mob-details,.mob-profile.open .mob-details,
   .mob-info-item,.mob-profile.open .mob-info-item{transition-duration:.01ms !important;transition-delay:0s !important;transform:none}
 }
 .mob-info-item.wide{grid-column:1/-1}
@@ -1458,7 +1468,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .comment-row input{width:100% !important;padding:10px 14px !important;font-size:.78rem !important}
 .comment-row button{width:100% !important;padding:11px 16px !important;font-size:.58rem !important}
 /* 手機端關閉 backdrop-filter，避免 GPU 過載卡頓 */
-.topbar{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
+.topbar{backdrop-filter:none !important;}
 .lb-bg{backdrop-filter:none !important;}
 /* 手機端關閉 gallery card 的 hover transform，節省合成層 */
 .gi:hover img,.gi1:hover img{transform:none;}
@@ -5546,56 +5556,61 @@ function revealPanelCards(panel){
     }
   });
 }
-// ── Mobile profile toggle ──
+// ── Mobile profile toggle（FLIP：只布局一次，动画全走 transform / clip-path）──
 (function(){
   var prof = document.getElementById('mobProfile');
   var det  = document.getElementById('mobDetails');
-  var mainEl = document.querySelector('.main');
-  var EASE = 'cubic-bezier(.32,.72,0,1)', DUR = 560;
-  var anims = null;   // {a:主内容位移动画, b:详情揭开动画}
+  var main = document.querySelector('.main');
+  var EASE = 'cubic-bezier(.32,.72,0,1)';
+  var cur  = null;
 
-  function cleanup(closed){
-    if(!anims) return;
-    var x = anims; anims = null;
-    x.a.onfinish = x.b.onfinish = null;
-    x.a.cancel(); x.b.cancel();
-    if(closed) prof.classList.remove('expanded');
+  function finish(){
+    if(!cur) return;
+    var c = cur; cur = null;
+    c.anims.forEach(function(a){ a.onfinish = null; try{ a.cancel(); }catch(e){} });
+    prof.style.willChange = ''; main.style.willChange = '';
+    c.end();
   }
 
   window.toggleMobProfile = function(){
-    var willOpen = !prof.classList.contains('open');
-    prof.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var canAnim = mainEl && det.animate && !reduce;
+    finish();                                        // 上一次动画没播完：直接落到终点
+    var opening = !prof.classList.contains('open');
+    var reduce  = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // 动画进行中再次点击：两段动画一起反向，从当前位置平滑折返
-    if(anims && canAnim){
-      prof.classList.toggle('open', willOpen);
-      anims.a.reverse(); anims.b.reverse();
-      return;
-    }
-    if(!canAnim){
-      cleanup(false);
-      prof.classList.toggle('open', willOpen);
-      prof.classList.toggle('expanded', willOpen);
+    if(!prof.animate || reduce){
+      prof.classList.toggle('open', opening);
+      prof.setAttribute('aria-expanded', opening ? 'true' : 'false');
       return;
     }
 
-    prof.classList.add('expanded');            // 先一次性撑开最终高度（唯一一次排版）
-    var h = det.offsetHeight;                  // 详情区自然高度
-    prof.classList.toggle('open', willOpen);
+    prof.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    var H, anims;
+    prof.style.willChange = 'clip-path'; main.style.willChange = 'transform';
 
-    var opt = {duration:DUR, easing:EASE, fill:'both'};
-    // 两段动画用同一条曲线：详情区被揭开多少，下面内容就下移多少，边缘始终贴合
-    var a = mainEl.animate([{transform:'translate3d(0,'+(-h)+'px,0)'},{transform:'translate3d(0,0,0)'}], opt);
-    var b = det.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)'}], opt);
-    anims = {a:a, b:b};
-    if(!willOpen){ a.finish(); b.finish(); a.reverse(); b.reverse(); }   // 收起 = 从终点倒放
-
-    a.onfinish = function(){
-      if(!anims || anims.a !== a) return;
-      cleanup(a.playbackRate < 0);             // 倒放结束 = 已收起：此刻才真正移除版面高度
-    };
+    if(opening){
+      prof.classList.add('open');                    // 一次性布局到最终高度
+      H = det.offsetHeight;
+      anims = [
+        main.animate([{transform:'translateY('+(-H)+'px)'},{transform:'translateY(0)'}],
+                     {duration:560, easing:EASE, fill:'backwards'}),
+        prof.animate([{clipPath:'inset(0 0 '+H+'px 0)'},{clipPath:'inset(0 0 0px 0)'}],
+                     {duration:560, easing:EASE, fill:'backwards'})
+      ];
+      cur = {anims:anims, end:function(){}};
+    } else {
+      H = det.offsetHeight;
+      prof.classList.add('mob-closing');             // 内容保持展开布局，先只播放动画
+      anims = [
+        main.animate([{transform:'translateY(0)'},{transform:'translateY('+(-H)+'px)'}],
+                     {duration:460, easing:EASE, fill:'forwards'}),
+        prof.animate([{clipPath:'inset(0 0 0px 0)'},{clipPath:'inset(0 0 '+H+'px 0)'}],
+                     {duration:460, easing:EASE, fill:'forwards'})
+      ];
+      cur = {anims:anims, end:function(){
+        prof.classList.remove('open','mob-closing'); // 动画结束的同一帧切换布局，视觉上无跳动
+      }};
+    }
+    anims[0].onfinish = finish;
   };
 })();
 
