@@ -1389,31 +1389,17 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .mob-profile.open .mob-toggle{border-color:var(--gold-d);color:var(--gold);transform:rotate(180deg)}
 /* 展开/收起：用 grid-template-rows 0fr↔1fr 做真实高度过渡（不再 display 硬切），
    卡片逐个错峰淡入 + 轻微上浮，收起时反向更快 */
-.mob-details{
-  display:grid;
-  grid-template-rows:0fr;
-  opacity:0;
-  visibility:hidden;
-  transition:grid-template-rows .5s cubic-bezier(.32,.72,0,1),
-             opacity .22s cubic-bezier(.4,0,.2,1),
-             visibility 0s linear .5s;
-}
-.mob-profile.open .mob-details{
-  grid-template-rows:1fr;
-  opacity:1;
-  visibility:visible;
-  transition:grid-template-rows .55s cubic-bezier(.32,.72,0,1),
-             opacity .35s cubic-bezier(.4,0,.2,1) .05s,
-             visibility 0s;
-}
+/* 版面状态(.expanded)与视觉状态(.open)分离：
+   .expanded 一次性撑开最终高度（只排版一次），
+   高度"动画"由 JS 用 transform / clip-path 在合成层完成：
+   下面的 .main 整块做 translateY 滑动，详情区用 clip-path 同步揭开，
+   全程不触发逐帧 layout，下方文字不再掉帧。 */
+.mob-details{display:none}
+.mob-profile.expanded .mob-details{display:block}
 .mob-details-inner{
-  min-height:0;
-  overflow:hidden;
-  padding:0 16px;
+  padding:0 16px 16px;
   display:grid;grid-template-columns:1fr 1fr;gap:8px;
 }
-/* 底部 16px 留白：用占位元素代替 padding-bottom（padding 会让 0fr 收不到 0） */
-.mob-details-inner::after{content:'';grid-column:1/-1;height:8px}
 .mob-info-item{
   background:var(--card2);border:1px solid var(--line2);border-radius:9px;
   padding:10px 12px;
@@ -1433,7 +1419,6 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .mob-profile.open .mob-info-item:nth-child(3){--sd:.20s}
 .mob-profile.open .mob-info-item:nth-child(4){--sd:.25s}
 @media(prefers-reduced-motion:reduce){
-  .mob-details,.mob-profile.open .mob-details,
   .mob-info-item,.mob-profile.open .mob-info-item{transition-duration:.01ms !important;transition-delay:0s !important;transform:none}
 }
 .mob-info-item.wide{grid-column:1/-1}
@@ -5564,10 +5549,55 @@ function revealPanelCards(panel){
 // ── Mobile profile toggle ──
 (function(){
   var prof = document.getElementById('mobProfile');
-  // 展开/收起完全交给 CSS（grid-template-rows + 错峰淡入），JS 只切换 class
+  var det  = document.getElementById('mobDetails');
+  var mainEl = document.querySelector('.main');
+  var EASE = 'cubic-bezier(.32,.72,0,1)', DUR = 560;
+  var anims = null;   // {a:主内容位移动画, b:详情揭开动画}
+
+  function cleanup(closed){
+    if(!anims) return;
+    var x = anims; anims = null;
+    x.a.onfinish = x.b.onfinish = null;
+    x.a.cancel(); x.b.cancel();
+    if(mainEl) mainEl.style.willChange = '';
+    if(closed) prof.classList.remove('expanded');
+  }
+
   window.toggleMobProfile = function(){
-    var open = prof.classList.toggle('open');
-    prof.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var willOpen = !prof.classList.contains('open');
+    prof.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canAnim = mainEl && det.animate && !reduce;
+
+    // 动画进行中再次点击：两段动画一起反向，从当前位置平滑折返
+    if(anims && canAnim){
+      prof.classList.toggle('open', willOpen);
+      anims.a.reverse(); anims.b.reverse();
+      return;
+    }
+    if(!canAnim){
+      cleanup(false);
+      prof.classList.toggle('open', willOpen);
+      prof.classList.toggle('expanded', willOpen);
+      return;
+    }
+
+    prof.classList.add('expanded');            // 先一次性撑开最终高度（唯一一次排版）
+    var h = det.offsetHeight;                  // 详情区自然高度
+    prof.classList.toggle('open', willOpen);
+
+    mainEl.style.willChange = 'transform';
+    var opt = {duration:DUR, easing:EASE, fill:'both'};
+    // 两段动画用同一条曲线：详情区被揭开多少，下面内容就下移多少，边缘始终贴合
+    var a = mainEl.animate([{transform:'translate3d(0,'+(-h)+'px,0)'},{transform:'translate3d(0,0,0)'}], opt);
+    var b = det.animate([{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)'}], opt);
+    anims = {a:a, b:b};
+    if(!willOpen){ a.finish(); b.finish(); a.reverse(); b.reverse(); }   // 收起 = 从终点倒放
+
+    a.onfinish = function(){
+      if(!anims || anims.a !== a) return;
+      cleanup(a.playbackRate < 0);             // 倒放结束 = 已收起：此刻才真正移除版面高度
+    };
   };
 })();
 
