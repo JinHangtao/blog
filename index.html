@@ -1418,28 +1418,60 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 }
 /* 底部留白：用占位元素代替 padding-bottom（padding 会让 0fr 收不到 0） */
 .mob-details-slide::after{content:'';grid-column:1/-1;height:8px}
+/* ── 展开内容的入场：一条连贯的「依次浮起」──
+   · 与卡片下滑共用同一条缓动曲线 (.32,.72,0,1)，节奏天然一致
+   · 按阅读顺序依次进场（间隔 45ms，比原来紧凑），每张卡 = 淡入 + 上浮 16px + 极轻微放大，落定时有柔和的“收尾”
+   · 卡片里的标签与内容再错开 70ms 跟上，整体像一股水流从上往下漫过
+   · 收起：反向、更快（先收最下面那张），不拖泥带水
+   · 只用 opacity / transform，全部在合成器上执行，不影响帧率 */
 .mob-info-item{
+  --sd:0s;                       /* 展开时的延迟 */
+  --cd:0s;                       /* 收起时的延迟 */
   background:var(--card2);border:1px solid var(--line2);border-radius:9px;
   padding:10px 12px;
   opacity:0;
-  transform:translateY(8px);
-  transition:opacity .18s cubic-bezier(.4,0,.2,1),
-             transform .18s cubic-bezier(.4,0,.2,1);
+  transform:translateY(10px) scale(.985);
+  transform-origin:50% 0;
+  transition:opacity .2s cubic-bezier(.4,0,.2,1) var(--cd),
+             transform .26s cubic-bezier(.4,0,.2,1) var(--cd);
 }
 .mob-profile.open .mob-info-item{
   opacity:1;
   transform:none;
-  transition:opacity .45s cubic-bezier(.32,.72,0,1) var(--sd,0s),
-             transform .6s cubic-bezier(.32,.72,0,1) var(--sd,0s);
+  transition:opacity .5s cubic-bezier(.32,.72,0,1) var(--sd),
+             transform .85s cubic-bezier(.22,1,.36,1) var(--sd);
 }
-.mob-profile.open .mob-info-item:nth-child(1){--sd:.10s}
-.mob-profile.open .mob-info-item:nth-child(2){--sd:.15s}
-.mob-profile.open .mob-info-item:nth-child(3){--sd:.20s}
-.mob-profile.open .mob-info-item:nth-child(4){--sd:.25s}
+.mob-info-label,.mob-info-val{
+  opacity:0;
+  transform:translateY(5px);
+  transition:opacity .18s cubic-bezier(.4,0,.2,1),
+             transform .18s cubic-bezier(.4,0,.2,1);
+}
+.mob-profile.open .mob-info-label,
+.mob-profile.open .mob-info-val{
+  opacity:1;
+  transform:none;
+  transition:opacity .5s cubic-bezier(.32,.72,0,1) calc(var(--sd) + .06s),
+             transform .75s cubic-bezier(.22,1,.36,1) calc(var(--sd) + .06s);
+}
+.mob-profile.open .mob-info-val{
+  transition-delay:calc(var(--sd) + .12s);
+}
+.mob-info-item:nth-child(1){--cd:.09s}
+.mob-info-item:nth-child(2){--cd:.06s}
+.mob-info-item:nth-child(3){--cd:.03s}
+.mob-info-item:nth-child(4){--cd:0s}
+.mob-profile.open .mob-info-item:nth-child(1){--sd:.05s}
+.mob-profile.open .mob-info-item:nth-child(2){--sd:.095s}
+.mob-profile.open .mob-info-item:nth-child(3){--sd:.14s}
+.mob-profile.open .mob-info-item:nth-child(4){--sd:.185s}
 @media(prefers-reduced-motion:reduce){
   .mob-details,.mob-profile.open .mob-details,
-  .mob-info-item,.mob-profile.open .mob-info-item{transition-duration:.01ms !important;transition-delay:0s !important;transform:none}
+  .mob-info-item,.mob-profile.open .mob-info-item,
+  .mob-info-label,.mob-info-val,
+  .mob-profile.open .mob-info-label,.mob-profile.open .mob-info-val{transition-duration:.01ms !important;transition-delay:0s !important;transform:none}
 }
+
 .mob-info-item.wide{grid-column:1/-1}
 .mob-info-label{
   font-family:'Jost',sans-serif;font-weight:400;
