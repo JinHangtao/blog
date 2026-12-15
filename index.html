@@ -1387,22 +1387,54 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   color:var(--fg-dd);font-size:.55rem;transition:border-color .22s cubic-bezier(.4,0,.2,1),color .22s cubic-bezier(.4,0,.2,1),transform .32s cubic-bezier(.4,0,.2,1);
 }
 .mob-profile.open .mob-toggle{border-color:var(--gold-d);color:var(--gold);transform:rotate(180deg)}
+/* 展开/收起：用 grid-template-rows 0fr↔1fr 做真实高度过渡（不再 display 硬切），
+   卡片逐个错峰淡入 + 轻微上浮，收起时反向更快 */
 .mob-details{
-  display:none;
+  display:grid;
+  grid-template-rows:0fr;
   opacity:0;
-  transition:opacity .28s cubic-bezier(.4,0,.2,1);
+  visibility:hidden;
+  transition:grid-template-rows .5s cubic-bezier(.32,.72,0,1),
+             opacity .22s cubic-bezier(.4,0,.2,1),
+             visibility 0s linear .5s;
 }
 .mob-profile.open .mob-details{
-  display:grid;
+  grid-template-rows:1fr;
+  opacity:1;
+  visibility:visible;
+  transition:grid-template-rows .55s cubic-bezier(.32,.72,0,1),
+             opacity .35s cubic-bezier(.4,0,.2,1) .05s,
+             visibility 0s;
 }
 .mob-details-inner{
+  min-height:0;
   overflow:hidden;
-  padding:0 16px 16px;
+  padding:0 16px;
   display:grid;grid-template-columns:1fr 1fr;gap:8px;
 }
+/* 底部 16px 留白：用占位元素代替 padding-bottom（padding 会让 0fr 收不到 0） */
+.mob-details-inner::after{content:'';grid-column:1/-1;height:8px}
 .mob-info-item{
   background:var(--card2);border:1px solid var(--line2);border-radius:9px;
   padding:10px 12px;
+  opacity:0;
+  transform:translateY(8px);
+  transition:opacity .18s cubic-bezier(.4,0,.2,1),
+             transform .18s cubic-bezier(.4,0,.2,1);
+}
+.mob-profile.open .mob-info-item{
+  opacity:1;
+  transform:none;
+  transition:opacity .45s cubic-bezier(.32,.72,0,1) var(--sd,0s),
+             transform .6s cubic-bezier(.32,.72,0,1) var(--sd,0s);
+}
+.mob-profile.open .mob-info-item:nth-child(1){--sd:.10s}
+.mob-profile.open .mob-info-item:nth-child(2){--sd:.15s}
+.mob-profile.open .mob-info-item:nth-child(3){--sd:.20s}
+.mob-profile.open .mob-info-item:nth-child(4){--sd:.25s}
+@media(prefers-reduced-motion:reduce){
+  .mob-details,.mob-profile.open .mob-details,
+  .mob-info-item,.mob-profile.open .mob-info-item{transition-duration:.01ms !important;transition-delay:0s !important;transform:none}
 }
 .mob-info-item.wide{grid-column:1/-1}
 .mob-info-label{
@@ -5532,23 +5564,10 @@ function revealPanelCards(panel){
 // ── Mobile profile toggle ──
 (function(){
   var prof = document.getElementById('mobProfile');
-  var det  = document.getElementById('mobDetails');
+  // 展开/收起完全交给 CSS（grid-template-rows + 错峰淡入），JS 只切换 class
   window.toggleMobProfile = function(){
-    if(!prof.classList.contains('open')){
-      // 展開：先 display:grid，下一幀再加 opacity
-      det.style.display = 'grid';
-      requestAnimationFrame(function(){
-        det.style.opacity = '1';
-      });
-      prof.classList.add('open');
-    } else {
-      // 收起：opacity 先降到 0，transition 結束後再 display:none
-      det.style.opacity = '0';
-      setTimeout(function(){
-        det.style.display = 'none';
-      }, 290);
-      prof.classList.remove('open');
-    }
+    var open = prof.classList.toggle('open');
+    prof.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
 })();
 
