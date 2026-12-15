@@ -1427,7 +1427,8 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .mob-info-item{
   --sd:0s;                       /* 展开时的延迟 */
   --cd:0s;                       /* 收起时的延迟 */
-  background:var(--card2);border:1px solid var(--line2);border-radius:9px;
+  position:relative;
+  background:var(--card2);border:1px solid transparent;border-radius:9px;   /* 线改由 ::before 画，才能单独淡入淡出 */
   padding:10px 12px;
   opacity:0;
   transform:translateY(10px) scale(.985);
@@ -1440,6 +1441,19 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   transform:none;
   transition:opacity .5s cubic-bezier(.32,.72,0,1) var(--sd),
              transform .85s cubic-bezier(.22,1,.36,1) var(--sd);
+}
+/* 细边线：下滑展开时隐身（避免在“裁剪边”处被生生切断，像从墙里钻出来），
+   整体落定后再柔和亮起；收起时立刻淡出。只动 opacity，走合成器。 */
+.mob-info-item::before{
+  content:'';position:absolute;inset:-1px;
+  border:1px solid var(--line2);border-radius:inherit;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .14s cubic-bezier(.4,0,.2,1);
+}
+.mob-profile.open .mob-info-item::before{
+  opacity:1;
+  transition:opacity .55s cubic-bezier(.4,0,.2,1) calc(var(--sd) + .4s);
 }
 .mob-info-label,.mob-info-val{
   opacity:0;
@@ -1469,6 +1483,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   .mob-details,.mob-profile.open .mob-details,
   .mob-info-item,.mob-profile.open .mob-info-item,
   .mob-info-label,.mob-info-val,
+  .mob-info-item::before,.mob-profile.open .mob-info-item::before,
   .mob-profile.open .mob-info-label,.mob-profile.open .mob-info-val{transition-duration:.01ms !important;transition-delay:0s !important;transform:none}
 }
 
