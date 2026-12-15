@@ -1391,7 +1391,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
    以前用 grid-template-rows 做高度过渡 → 每一帧都要重排下方整个 .main（满屏文字），主线程扛不住就掉帧。
    现在：布局一次性切到最终高度（.lay），再用合成器动画补偿——
    · 下方 .main 用 translate 从「旧位置」滑到「新位置」（GPU 合成，不重排、不重绘文字）
-   · 卡片自身用 clip-path 只露出当前高度（只重绘这一小块）
+   · 卡片用 clip-path 只露出当前高度；translate 与 clip-path 在同一个 rAF 里同帧设置，边缘永远贴合
    .open = 视觉状态（箭头/头像圆角/卡片淡入）；.lay = 布局状态（高度已展开）。 */
 .mob-details{
   display:grid;
@@ -2523,7 +2523,7 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
   .main,#articleOverlay{ box-shadow:0 24px 60px -30px rgba(0,0,0,.8); }
 }
 /* 手机端：卡片与 type 栏之间的细线，原来是 .mob-profile 的 border-bottom，
-   展开动画时会被 clip-path 裁掉、与下方内容错位。改为 .main 自己的顶边线，
+   展开动画时容易与下方内容错位。改为 .main 自己的顶边线，
    跟着内容一起平移，永远贴合（总高度不变：1px 从上面挪到下面）。 */
 @media(max-width:768px){
   .mob-profile{ border-bottom:0; }
@@ -5570,54 +5570,88 @@ function revealPanelCards(panel){
     }
   });
 }
-// ── Mobile profile toggle（合成器动画版：不再逐帧重排下方内容）──
+// ── Mobile profile toggle（同帧同步版）──
+// 布局一次性切到最终高度；每一帧在同一个 rAF 里同时设置
+//   · .main 的 translate（整体上移 lift px，文字不重排、不重绘）
+//   · 卡片的 clip-path（只露出 Hf-lift 高度）
+// 两个值在同一帧提交给合成器，所以卡片底边与 .main 顶边永远严丝合缝（--card 是半透明，不能靠互相遮盖）。
 (function(){
   var prof = document.getElementById('mobProfile');
   var main = document.querySelector('.main');
-  var anims = [];
-  var EASE = 'cubic-bezier(.32,.72,0,1)';
-  var canAnim = !!(prof && main && prof.animate && window.CSS && CSS.supports && CSS.supports('translate','0 1px'));
+  if(!prof || !main) return;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)');
+  var canAnim = !!(window.CSS && CSS.supports && CSS.supports('translate','0 1px'));
 
-  function stop(){ anims.forEach(function(a){ try{ a.cancel(); }catch(e){} }); anims = []; }
+  // cubic-bezier(.32,.72,0,1) 的求解器（与原 CSS 曲线一致）
+  function bezier(x1,y1,x2,y2){
+    var cx=3*x1, bx=3*(x2-x1)-cx, ax=1-cx-bx;
+    var cy=3*y1, by=3*(y2-y1)-cy, ay=1-cy-by;
+    function X(t){ return ((ax*t+bx)*t+cx)*t; }
+    function Y(t){ return ((ay*t+by)*t+cy)*t; }
+    function dX(t){ return (3*ax*t+2*bx)*t+cx; }
+    return function(x){
+      var t=x, i, d;
+      for(i=0;i<8;i++){ d=X(t)-x; if(Math.abs(d)<1e-5) return Y(t); var k=dX(t); if(Math.abs(k)<1e-6) break; t-=d/k; }
+      var lo=0, hi=1; t=x;
+      while(lo<hi){ d=X(t); if(Math.abs(d-x)<1e-5) break; if(x>d) lo=t; else hi=t; t=(lo+hi)/2; if(hi-lo<1e-6) break; }
+      return Y(t);
+    };
+  }
+  var ease = bezier(.32,.72,0,1);
+
+  var raf = 0, animating = false, lift = 0;
+  var dpr = window.devicePixelRatio || 1;
+  function snap(v){ return Math.round(v*dpr)/dpr; }
+
+  function apply(v){
+    v = snap(v);
+    main.style.translate = '0 ' + (-v) + 'px';
+    prof.style.clipPath  = 'inset(0 0 ' + v + 'px 0)';
+  }
+  function clear(){
+    main.style.translate = '';
+    prof.style.clipPath  = '';
+    main.style.willChange = '';
+  }
 
   window.toggleMobProfile = function(){
-    // 1) 记录「此刻肉眼可见」的卡片高度（动画中途被点也能从当前位置接着走）
-    var hv = anims.length
-      ? main.getBoundingClientRect().top - prof.getBoundingClientRect().top
-      : prof.offsetHeight;
-    stop();
-
     var open = prof.classList.toggle('open');
     prof.setAttribute('aria-expanded', open ? 'true' : 'false');
 
-    // 2) 布局直接切到展开后的高度，量出完整高度 Hf；收起时再量一次折叠高度 Hc
+    // 当前「下方内容被上提了多少」：动画中直接取当前值；静止时 = 完整高度 - 可见高度
+    var hv = animating ? 0 : prof.offsetHeight;
+    if(raf){ cancelAnimationFrame(raf); raf = 0; }
+
     prof.classList.remove('lay');
-    var Hc = prof.offsetHeight;
+    var Hc = prof.offsetHeight;      // 折叠高度
     prof.classList.add('lay');
-    var Hf = prof.offsetHeight;
+    var Hf = prof.offsetHeight;      // 展开高度
 
-    var a = Hf - hv;                 // 起点：下方内容需要「往上补偿」多少
-    var b = open ? 0 : (Hf - Hc);    // 终点：展开→不补偿；收起→补偿到折叠高度
+    var from = animating ? lift : (Hf - hv);
+    var to   = open ? 0 : (Hf - Hc);
 
-    if(!canAnim || (reduce && reduce.matches) || Math.abs(a - b) < 1){
+    if(!canAnim || (reduce && reduce.matches) || Math.abs(from - to) < 1){
+      animating = false; lift = to; clear();
       if(!open) prof.classList.remove('lay');
       return;
     }
 
-    var opt = { duration: open ? 520 : 420, easing: EASE, fill: 'both' };
-    var aMain = main.animate(
-      [{ translate: '0 ' + (-a) + 'px' }, { translate: '0 ' + (-b) + 'px' }], opt);
-    var aProf = prof.animate(
-      [{ clipPath: 'inset(0 0 ' + Math.max(0, a - 1) + 'px 0)' }, { clipPath: 'inset(0 0 ' + Math.max(0, b - 1) + 'px 0)' }], opt);
-    anims = [aMain, aProf];
+    animating = true;
+    main.style.willChange = 'translate';
+    var dur = open ? 520 : 420, t0 = 0;
+    lift = from; apply(from);        // 与 lay 切换同一帧生效，没有跳变
 
-    aMain.onfinish = function(){
-      // 同一任务里：去掉动画 + 切换最终布局，浏览器只会渲染一次，无闪烁
-      if(anims[0] !== aMain) return;
-      stop();
+    function frame(now){
+      if(!t0) t0 = now;
+      var p = Math.min(1, (now - t0) / dur);
+      lift = from + (to - from) * ease(p);
+      if(p < 1){ apply(lift); raf = requestAnimationFrame(frame); return; }
+      // 结束：同一任务里清掉动画样式 + 切换最终布局，只渲染一次
+      raf = 0; animating = false; lift = to;
+      clear();
       if(!open) prof.classList.remove('lay');
-    };
+    }
+    raf = requestAnimationFrame(frame);
   };
 })();
 
