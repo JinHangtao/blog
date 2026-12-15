@@ -1458,7 +1458,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .comment-row input{width:100% !important;padding:10px 14px !important;font-size:.78rem !important}
 .comment-row button{width:100% !important;padding:11px 16px !important;font-size:.58rem !important}
 /* 手機端關閉 backdrop-filter，避免 GPU 過載卡頓 */
-.topbar{backdrop-filter:none !important;}
+.topbar{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
 .lb-bg{backdrop-filter:none !important;}
 /* 手機端關閉 gallery card 的 hover transform，節省合成層 */
 .gi:hover img,.gi1:hover img{transform:none;}
@@ -5559,7 +5559,6 @@ function revealPanelCards(panel){
     var x = anims; anims = null;
     x.a.onfinish = x.b.onfinish = null;
     x.a.cancel(); x.b.cancel();
-    if(mainEl) mainEl.style.willChange = '';
     if(closed) prof.classList.remove('expanded');
   }
 
@@ -5586,7 +5585,6 @@ function revealPanelCards(panel){
     var h = det.offsetHeight;                  // 详情区自然高度
     prof.classList.toggle('open', willOpen);
 
-    mainEl.style.willChange = 'transform';
     var opt = {duration:DUR, easing:EASE, fill:'both'};
     // 两段动画用同一条曲线：详情区被揭开多少，下面内容就下移多少，边缘始终贴合
     var a = mainEl.animate([{transform:'translate3d(0,'+(-h)+'px,0)'},{transform:'translate3d(0,0,0)'}], opt);
