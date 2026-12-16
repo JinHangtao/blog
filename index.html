@@ -135,7 +135,46 @@
 </script>
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta id="jh-viewport" name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+/* ═══ 设备尺寸自适应（等比缩放）═══
+   原理：触屏设备上把“布局视口”固定为设计基准宽度，浏览器再整体等比缩放到屏幕宽度。
+   页面里所有 px / rem / vw、媒体查询、JS 里的 innerWidth 都跟着基准宽度走，所以画面和基准设备“原模原样”，只是整体放大或缩小。
+   - 平板：以电脑端布局为基准（横屏 TABLET_LAND_W，竖屏 TABLET_PORT_W）
+   - 手机（竖屏）：以 PHONE_W 为基准，小屏手机等比缩小、大屏手机等比放大
+   - 电脑浏览器：不受影响（保持原有的大屏自动放大逻辑）
+   想调整“基准大小”只需改下面三个数字：数字越大 → 内容显得越小、一屏装得越多。 */
+(function(){
+  var PHONE_W = 390;        /* 手机竖屏基准宽度（iPhone 14/15 的宽度） */
+  var TABLET_LAND_W = 1440; /* 平板横屏基准宽度（= 电脑端设计宽度） */
+  var TABLET_PORT_W = 1024; /* 平板竖屏基准宽度（仍为电脑端布局，只是更紧凑） */
+  var meta = document.getElementById('jh-viewport');
+  if(!meta) return;
+  function fit(){
+    try{
+      var touch = (navigator.maxTouchPoints > 0) && window.matchMedia('(pointer:coarse)').matches;
+      if(!touch){ return; }                                   /* 电脑：不处理 */
+      var a = screen.width, b = screen.height;
+      var shortSide = Math.min(a,b), longSide = Math.max(a,b);
+      var portrait = window.matchMedia('(orientation:portrait)').matches;
+      var devW = portrait ? shortSide : longSide;             /* 当前方向下的屏幕宽度（CSS px） */
+      if(!devW) return;
+      var isPhone = shortSide < 600, target;
+      if(isPhone){
+        if(!portrait){ meta.setAttribute('content','width=device-width, initial-scale=1.0'); return; } /* 手机横屏：保持原样 */
+        target = PHONE_W;
+      }else{
+        target = portrait ? TABLET_PORT_W : TABLET_LAND_W;
+      }
+      var scale = Math.round(devW / target * 10000) / 10000;
+      meta.setAttribute('content','width='+target+', initial-scale='+scale);
+    }catch(e){}
+  }
+  fit();
+  window.addEventListener('orientationchange', function(){ setTimeout(fit,60); setTimeout(fit,350); });
+  window.addEventListener('resize', (function(){ var t; return function(){ clearTimeout(t); t=setTimeout(fit,150); }; })());
+})();
+</script>
 <title>金航滔博客 | Jin Hangtao</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d0c0b">
@@ -1533,13 +1572,13 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .main{position:relative;top:unset;height:auto;min-height:100svh;border-radius:0;border:none;}
 }
 
-/* ══ TABLET FIXES (769px – 1366px，覆盖所有平板含 iPad Pro 横屏) ══
+/* ══ TABLET FIXES (769px – 1600px，覆盖所有平板含 iPad Pro 横屏) ══
    修复两个平板端问题：
    1. topbar 透明（触控设备跳过了桌面端 scroll blur JS）
    2. 灯箱布局：桌面端 .lb-side 是 position:absolute 浮在图片右侧，
       平板屏幕不够宽放不下，改为竖排（与移动端逻辑一致，但尺寸更大）
    *** 不触碰移动端（<=768px）任何规则 *** */
-@media (min-width:769px) and (max-width:1366px) and (pointer:coarse) {
+@media (min-width:769px) and (max-width:1600px) and (pointer:coarse) {
 
   /* ── 1. Topbar 固定底色（触控平板专用，pointer:coarse 精准命中平板/iPad，排除鼠标桌面） ── */
   .topbar {
