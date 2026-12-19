@@ -1,5 +1,53 @@
 [
   {
+    "id": "author-value",
+    "num": "08",
+    "date": "2026 · 12 · 19",
+    "title": "AI 替代不了的，是<em>作者</em>",
+    "subtitle": "AI · Thoughts · Authorship",
+    "commentId": "post7",
+    "nextId": null,
+    "body": [
+      "AI 能做出功能，也能做出结果。但有一类位置，AI 很难颠覆：付费者买的不只是结果，还有结果背后的那个作者。",
+      "<section-break>买的是作者性</section-break>",
+      "对这类消费者来说，结果是可以追溯的。他们看到一件作品，会顺着它往回找：是谁做的，为什么这样做，这个人值不值得信任。他们买单的，是一个能被指认的名字，一种独一无二的标签。",
+      "所以，功能和结果可以被无限复制，信任却不能。信任只能落在一个具体的人身上。",
+      "<section-break>稀缺的是可追溯的信任</section-break>",
+      "相比结果本身，更稀缺的是那个能让付费者追溯、并愿意托付信任的具体的人或团队，而且作者性要被放进结果的表面或结构里，让人看得见。如果产出只有结果，没有作者的标签，那么生产结果的人就没有不可被替代的理由。",
+      "就像一台生产机器，换上功能相同的零件，照样能源源不断地产出结果。对资本来说，换一个零件并不是不能接受的事。",
+      "所以问题不在于你做得比 AI 更快还是更好，而在于：你的作品背后，有没有一个让人愿意追溯的你。"
+    ],
+    "i18n": {
+      "en": {
+        "title": "What AI Can't Replace Is the <em>Author</em>",
+        "body": [
+          "AI can build features and produce results. But there is a kind of position it will struggle to overturn: people who pay are not buying only the result, but the author behind it.",
+          "<section-break>What they buy is authorship</section-break>",
+          "For this kind of consumer, a result is traceable. When they see a piece of work, they follow it back: who made it, why it was made this way, and whether this person can be trusted. What they pay for is a name they can point to, a label that is unmistakably someone's.",
+          "Features and results can be copied endlessly. Trust cannot. Trust can only rest on a specific person.",
+          "<section-break>What is scarce is traceable trust</section-break>",
+          "More scarce than the result itself is a specific person or team that a buyer can trace back to and entrust their trust to, with that authorship built into the surface or structure of the result so it can be seen. If an output is only a result, with no author's label attached, then the person who produced it has no reason to be irreplaceable.",
+          "Think of a production machine: swap in a part that performs the same function, and it keeps turning out results all the same. For capital, replacing a part is perfectly acceptable.",
+          "So the question isn't whether you can be faster or better than AI. It's this: behind your work, is there a you that people want to trace back to?"
+        ]
+      },
+      "it": {
+        "title": "Ciò che l'AI non può sostituire è l'<em>autore</em>",
+        "subtitle": "AI · Riflessioni · Autorialità",
+        "body": [
+          "L'AI sa creare funzionalità e produrre risultati. Ma c'è un tipo di posizione che difficilmente riuscirà a scalzare: chi paga non compra solo il risultato, compra anche l'autore che c'è dietro.",
+          "<section-break>Ciò che si compra è l'autorialità</section-break>",
+          "Per questo tipo di consumatore il risultato è rintracciabile. Davanti a un'opera, risale alla fonte: chi l'ha fatta, perché in questo modo, se ci si può fidare di questa persona. Ciò che pagano è un nome che si può indicare, un'etichetta inconfondibilmente di qualcuno.",
+          "Funzionalità e risultati si possono copiare all'infinito. La fiducia no: può poggiare solo su una persona concreta.",
+          "<section-break>Ciò che è raro è la fiducia rintracciabile</section-break>",
+          "Più raro del risultato stesso è una persona o un team concreto a cui chi paga può risalire e affidare la propria fiducia, con l'autorialità integrata nella superficie o nella struttura del risultato, così da essere visibile. Se un prodotto è solo un risultato, senza l'etichetta di un autore, allora chi lo ha realizzato non ha alcuna ragione di essere insostituibile.",
+          "Pensa a una macchina di produzione: se sostituisci un pezzo con uno che svolge la stessa funzione, continua a sfornare risultati senza sosta. Per il capitale, cambiare un pezzo è del tutto accettabile.",
+          "Quindi la questione non è se puoi essere più veloce o più bravo dell'AI, ma questa: dietro al tuo lavoro, c'è un te a cui le persone vogliono risalire?"
+        ]
+      }
+    }
+  },
+  {
     "id": "Atelier-Mise",
     "num": "07",
     "date": "2026 · 6 · 6",
