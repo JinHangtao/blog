@@ -1741,6 +1741,23 @@ button, a, input, label, [onclick], video {
     overflow:hidden;
   }
 }
+/* 手机 / 触屏平板：不再依赖 bottom:0。
+   页面用 viewport meta 做了等比缩放，iOS/Android 的地址栏收放、缩放后的布局视口高度
+   会让 position:fixed;bottom:0 的底边少盖一截。改为 top:0 + 明确高度：
+   优先用 JS 量到的真实可视高度（--art-vh），没有 JS 时退回 dvh / vh。
+   同时把静止态底色调得更实，底部不会透出下面的博客列表。 */
+@media(max-width:768px),(pointer:coarse){
+  #articleOverlay{
+    bottom:auto;
+    height:100vh;
+    height:100dvh;
+    height:var(--art-vh,100dvh);
+    min-height:100%;
+  }
+}
+@media(max-width:768px){
+  #articleOverlay{ --art-a:.97; }
+}
 
 /* ── 文章共享元素过渡：从被点的卡片展开 / 收回（与灯箱同一缓动与时长）──
    飞行期间：面板自身底色与磨砂撤掉，由 ::before 的纯色层按 --art-bg 渐显把卡片盖住，
@@ -9139,6 +9156,25 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
 .sb-nav .sb-link{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sb-nav .sb-link.on{touch-action:pan-x}
 </style>
+<script id="art-vh-fit">
+/* 文章浮层高度跟随真实可视高度：解决手机上底部没盖满的问题 */
+(function(){
+  var root=document.documentElement, ov=document.getElementById('articleOverlay');
+  function fit(){
+    var h=window.innerHeight||root.clientHeight;
+    if(window.visualViewport && window.visualViewport.scale<=1.01) h=Math.max(h,Math.round(window.visualViewport.height));
+    if(h>0) root.style.setProperty('--art-vh',h+'px');
+  }
+  fit();
+  window.addEventListener('resize',fit,{passive:true});
+  window.addEventListener('orientationchange',function(){ setTimeout(fit,60); setTimeout(fit,350); });
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',fit,{passive:true});
+  if(ov && window.MutationObserver){
+    new MutationObserver(function(){ if(ov.classList.contains('art-on')) fit(); })
+      .observe(ov,{attributes:true,attributeFilter:['class']});
+  }
+})();
+</script>
 <script id="side-scrub-js">
 /* ═══ 左侧竖向导航 · 拖动切换（v3：和顶部同一套防抖逻辑，方向为纵向）═══
    一块带弹簧的高亮块（与选中行同色）跟着鼠标/手指上下连续滑动，经过相邻两行时高度平滑变形，快速拖动被拉长，磁吸连续；
