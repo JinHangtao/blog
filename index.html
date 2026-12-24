@@ -5467,10 +5467,10 @@ function loadC(pid, listElId, compact, onViewAll){
       var el=document.createElement('div');
       el.style.cssText='padding:8px 0;border-bottom:1px solid var(--line)';
       var nameSpan=document.createElement('span');
-      nameSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.6rem;color:var(--gold);margin-right:10px";
+      nameSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.65rem;color:var(--gold);margin-right:10px";
       nameSpan.textContent=c.name;
       var msgSpan=document.createElement('span');
-      msgSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.72rem;color:var(--fg-d)";
+      msgSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.77rem;color:var(--fg-d);color:color-mix(in srgb,var(--fg) 40%,var(--fg-d))";
       msgSpan.textContent=c.message;
       el.appendChild(nameSpan);
       el.appendChild(msgSpan);
