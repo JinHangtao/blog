@@ -5472,11 +5472,6 @@ function loadC(pid, listElId, compact, onViewAll){
       var msgSpan=document.createElement('span');
       msgSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.86rem;line-height:1.7;color:var(--fg)";
       msgSpan.textContent=c.message;
-      var av=document.createElement('span');
-      av.setAttribute('aria-hidden','true');
-      av.style.cssText="display:inline-block;width:18px;height:18px;line-height:16px;box-sizing:border-box;margin-right:7px;border:1px solid var(--gold-d);border-radius:5px;text-align:center;vertical-align:middle;position:relative;top:-1px;font-family:'Jost',sans-serif;font-size:.62rem;color:var(--gold-p)";
-      av.textContent=(Array.from(String(c.name||'').trim())[0]||'').toUpperCase();
-      el.appendChild(av);
       el.appendChild(nameSpan);
       el.appendChild(msgSpan);
       list.appendChild(el);
