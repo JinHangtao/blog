@@ -2089,7 +2089,7 @@ button, a, input, label, [onclick], video {
 
 /* 评论区 */
 .art-comments{ margin-top:36px; position:relative; }
-.art-comments-hd{ font-family:'Jost',sans-serif; font-size:.52rem; font-weight:400; letter-spacing:.3em; text-transform:uppercase; color:var(--fg-dd); margin-bottom:14px; }
+.art-comments-hd{ font-family:'Jost',sans-serif; font-size:.66rem; font-weight:400; letter-spacing:.2em; text-transform:uppercase; color:var(--fg-d); margin-bottom:10px; }
 .art-comment-input{ transition:border-color .2s,box-shadow .2s; }
 .art-comment-input:focus{ border-color:rgba(196,154,82,.55) !important; box-shadow:0 0 0 3px rgba(196,154,82,.08) !important; outline:none !important; }
 .art-send-btn{ transition:background .2s,border-color .2s,color .2s,transform .2s; cursor:pointer !important; pointer-events:all !important; }
@@ -5467,10 +5467,10 @@ function loadC(pid, listElId, compact, onViewAll){
       var el=document.createElement('div');
       el.style.cssText='padding:8px 0;border-bottom:1px solid var(--line)';
       var nameSpan=document.createElement('span');
-      nameSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.65rem;color:var(--gold);margin-right:10px";
+      nameSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.74rem;color:var(--gold-p);margin-right:10px";
       nameSpan.textContent=c.name;
       var msgSpan=document.createElement('span');
-      msgSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.77rem;color:var(--fg-d);color:color-mix(in srgb,var(--fg) 40%,var(--fg-d))";
+      msgSpan.style.cssText="font-family:'Jost',sans-serif;font-size:.86rem;line-height:1.7;color:var(--fg)";
       msgSpan.textContent=c.message;
       el.appendChild(nameSpan);
       el.appendChild(msgSpan);
@@ -6822,6 +6822,7 @@ function doCopy(btn){
         (coverSrc && coverType === 'img' ? '<div class="blog-cover-wrap"><img class="blog-cover-img" src="' + coverSrc + '" loading="lazy" decoding="async" alt=""></div>' : '') +
         (coverSrc && coverType === 'video' ? '<div class="blog-cover-video-preview" style="margin-top:16px;display:flex;justify-content:center;"><video src="' + coverSrc + '" controls playsinline preload="metadata"' + (coverPoster ? ' poster="' + coverPoster + '"' : '') + ' style="max-width:260px;width:100%;height:auto;display:block;border-radius:12px;"></video></div>' : '') +
         '<div class="blog-comments" style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px">' +
+          '<div class="art-comments-hd">' + U('Comments') + '</div>' +
           '<div id="cl-' + a.commentId + '" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>' +
           '<div class="comment-row" style="display:flex;gap:8px">' +
             '<input id="cn-' + a.commentId + '" placeholder="' + U('placeholderName') + '" style="width:100px;background:var(--card);border:1px solid var(--line2);border-radius:7px;padding:8px 12px;color:var(--fg);font-family:\'Jost\',sans-serif;font-size:.72rem;outline:none">' +
@@ -7614,6 +7615,9 @@ function doCopy(btn){
       if(cm) add(cm, function(){ cm.placeholder = U('placeholderMsg', lang); }, true);
       var sb = card.querySelector('.comment-send-btn');
       if(sb) add(sb, function(){ sb.textContent = U('Send', lang); }, true);
+
+      var hd = card.querySelector('.art-comments-hd');
+      if(hd && U('Comments', from) !== U('Comments', lang)) add(hd, function(){ hd.textContent = U('Comments', lang); }, open);
 
       add(card, function(){ card._lang = lang; }, true);
     });
@@ -8894,7 +8898,7 @@ document.addEventListener('click',function(e){
   var ART_UI={
     'Read Full Post':{orig:'Read Full Post',zh:'阅读全文',it:'Leggi tutto'},
     'Next Post':{orig:'Next Post',zh:'下一篇',it:'Articolo successivo'},
-    'Comments':{orig:'Comments \u00b7 留言',en:'Comments',zh:'留言',it:'Commenti'},
+    'Comments':{orig:'Comments \u00b7 评论',en:'Comments',zh:'评论',it:'Commenti'},
     'Share':{orig:'Share',zh:'分享',it:'Condividi'},
     'Copy Link':{orig:'Copy Link',zh:'复制链接',it:'Copia link'},
     'Copied':{orig:'Copied \u2713',zh:'已复制 \u2713',it:'Copiato \u2713'},
