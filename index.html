@@ -9321,6 +9321,9 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 @media (min-width:769px){
   .topbar .tab:not(.on):not(.works-tab):not(:hover){background:none;color:var(--fg-d);-webkit-text-fill-color:var(--fg-d)}
 }
+/* 顶栏间距统一 30px；分隔线嵌在 Statement 与 Gallery 的间距正中 */
+.topbar .works-subin{gap:30px;margin-left:-15px;padding-left:15px;top:.5px}
+.topbar .works-subin::after{left:-2px}
 </style>
 <script id="works-js">
 (function(){
@@ -9389,7 +9392,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   }
   /* 放得下就并入顶栏，放不下（手机、窄窗口）仍用第二行 */
   function fit(){
-    var need=subs.reduce(function(n,a){return n+a.offsetWidth;},0)+6*18+22+26;
+    var need=subs.reduce(function(n,a){return n+a.offsetWidth;},0)+6*30+26;
     [].slice.call(bar.querySelectorAll(':scope > .tab')).forEach(function(t){need+=t.offsetWidth+(t===tab?0:30);});
     if(lang)need+=lang.offsetWidth+40;
     var c=getComputedStyle(bar);need+=parseFloat(c.paddingLeft)+parseFloat(c.paddingRight)+32;
