@@ -364,6 +364,8 @@ body{
 
 /* ── cursor ── */
 button,input{cursor:none !important;}
+/* 自定义光标启用时，全站禁止系统光标（含下一篇、分享、评论按钮） */
+html.has-cur.has-cur,html.has-cur.has-cur *{cursor:none !important;}
 #cur{width:6px;height:6px;background:var(--gold);border-radius:50%;position:fixed;z-index:9999;top:0;left:0;transform:translate(-50%,-50%);pointer-events:none;transition:transform .18s cubic-bezier(.34,1.56,.64,1),opacity .1s,width .18s cubic-bezier(.34,1.56,.64,1),height .18s cubic-bezier(.34,1.56,.64,1),background .18s}
 #cur-r{width:22px;height:22px;border:1px solid rgba(196,154,82,.3);border-radius:50%;position:fixed;z-index:9998;top:0;left:0;transform:translate(-50%,-50%);pointer-events:none;transition:transform .22s cubic-bezier(.34,1.4,.64,1),border-color .2s,opacity .1s,width .22s cubic-bezier(.34,1.4,.64,1),height .22s cubic-bezier(.34,1.4,.64,1)}
 /* ── grain ── */
@@ -3325,6 +3327,7 @@ if(isTouch){
   cur.style.display='none';curR.style.display='none';
 } else {
   cur.style.opacity='0';curR.style.opacity='0';
+  document.documentElement.classList.add('has-cur');
   var mx=-999,my=-999,ox=-999,oy=-999,hideTimer=null,started=false;
   function showCursor(){
     cur.style.opacity='1';curR.style.opacity='1';
@@ -3367,7 +3370,7 @@ if(isTouch){
   }
   function curKick(){ if(!curRun){ curRun=true; requestAnimationFrame(curTick); } }
   document.addEventListener('mouseover',function(e){
-    var t=e.target.closest('a,button,.gi,.gi1,.sb-link,.stat-box,.blog-expand-btn,.blog-post-clickable');
+    var t=e.target.closest('a,button,.gi,.gi1,.sb-link,.stat-box,.blog-expand-btn,.blog-post-clickable,.art-next');
     if(t && t.classList.contains('blog-post-clickable') && e.target.closest('.blog-comments,input,textarea')) t=null;
     if(t){
       cur.style.transform='translate(-50%,-50%) scale(1.5)';
@@ -3376,7 +3379,7 @@ if(isTouch){
     }
   });
   document.addEventListener('mouseout',function(e){
-    var t=e.target.closest('a,button,.gi,.gi1,.sb-link,.stat-box,.blog-expand-btn,.blog-post-clickable');
+    var t=e.target.closest('a,button,.gi,.gi1,.sb-link,.stat-box,.blog-expand-btn,.blog-post-clickable,.art-next');
     if(t && t.classList.contains('blog-post-clickable') && e.target.closest('.blog-comments,input,textarea')) t=null;
     if(t){
       cur.style.transform='translate(-50%,-50%) scale(1)';
