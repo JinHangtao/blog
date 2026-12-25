@@ -9375,6 +9375,15 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
   35%{opacity:.85;filter:blur(18px) saturate(1.3) brightness(1.15);transform:scale(1.12)}
   100%{opacity:.72;filter:blur(0) saturate(1) brightness(1);transform:scale(1)}
 }
+/* 宽屏：子栏目缩小后并入顶栏，排在 Works 左边，从 Works 向左依次展开 */
+.topbar .works-subin{position:relative;margin-left:auto;margin-right:26px;padding:0 22px 0 0;gap:18px;border:0;overflow:visible;flex-shrink:0;align-self:center;align-items:center;visibility:hidden;transition:visibility 0s .32s}
+.topbar.sub-open .works-subin{visibility:visible;transition:none}
+.topbar .works-subin::after{content:'';position:absolute;right:0;top:50%;margin-top:-5px;width:1px;height:10px;background:rgba(255,255,255,.12);opacity:0;transition:opacity .3s}
+.topbar.sub-open .works-subin::after{opacity:1;transition:opacity .5s .15s}
+.topbar.has-sub .tab.works-tab{margin-left:0}
+.topbar .subtab{padding:8px 0;font-size:.5rem;letter-spacing:.2em}
+html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
+.topbar.sub-open .subtab{clip-path:inset(-4px 0 -4px 0);transition:clip-path .55s cubic-bezier(.22,.8,.2,1) calc(.08s + (6 - var(--i))*.05s),color .25s}
 @media(prefers-reduced-motion:reduce){.subtab,.works-box .sb-link,.works-subbar,.works-box{transition:none!important}#p-works.on .works-card,#p-works.on .works-card img.ready{animation:none}}
 @media(max-width:768px){
   .topbar .tab.works-tab{margin-left:0}
@@ -9434,17 +9443,32 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
     tab.textContent=t;side.querySelector('span').textContent=t;
     cards.forEach(function(c){c.cap.textContent=c.src.textContent;});
   }
-  new MutationObserver(function(){label();setTimeout(layout,80);}).observe(document.documentElement,{attributes:true,attributeFilter:['data-jh-lang']});
+  new MutationObserver(function(){label();setTimeout(fit,80);}).observe(document.documentElement,{attributes:true,attributeFilter:['data-jh-lang']});
   var mo=new MutationObserver(label);
   cards.forEach(function(c){mo.observe(c.src,{childList:true,characterData:true,subtree:true});});
 
   var current='about';
   function layout(){
     var open=current==='works'||IDS.indexOf(current)>-1;
+    var inline=bar.classList.contains('has-sub');
+    bar.classList.toggle('sub-open',open&&inline);
     subbar.style.top=bar.offsetHeight+'px';
-    subbar.style.height=open?subin.offsetHeight+'px':'0px';
+    subbar.style.height=(open&&!inline)?subin.offsetHeight+'px':'0px';
     box.style.height=open?inner.offsetHeight+'px':'0px';
-    subbar.classList.toggle('open',open);box.classList.toggle('open',open);
+    subbar.classList.toggle('open',open&&!inline);box.classList.toggle('open',open);
+  }
+  /* 放得下就并入顶栏，放不下（手机、窄窗口）仍用第二行 */
+  function fit(){
+    var need=subs.reduce(function(n,a){return n+a.offsetWidth;},0)+6*18+22+26;
+    [].slice.call(bar.querySelectorAll(':scope > .tab')).forEach(function(t){need+=t.offsetWidth+(t===tab?0:30);});
+    if(lang)need+=lang.offsetWidth+40;
+    var c=getComputedStyle(bar);need+=parseFloat(c.paddingLeft)+parseFloat(c.paddingRight)+32;
+    var inline=window.innerWidth>768&&need<=bar.clientWidth;
+    if(inline&&subin.parentNode!==bar)bar.insertBefore(subin,tab);
+    if(!inline&&subin.parentNode!==subbar)subbar.appendChild(subin);
+    bar.classList.toggle('has-sub',inline);
+    layout();
+    var on=bar.querySelector('.tab.on');if(on&&window.moveIndicator)moveIndicator(on);
   }
   /* 在原有切换逻辑之外，维护第二行和 Works 的高亮 */
   var KEY='jh-works-last', base=window.show;
@@ -9466,9 +9490,9 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
     layout();
     try{localStorage.setItem(KEY,(inSub||id==='works')?id:'');}catch(e){}
   };
-  window.addEventListener('resize',layout);
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);
-  label();layout();
+  window.addEventListener('resize',fit);window.addEventListener('load',fit);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  label();fit();
   /* 上次停在作品页就关掉的访客，再打开时回到那里 */
   window.addEventListener('load',function(){
     var h=location.hash.slice(1), last='';
