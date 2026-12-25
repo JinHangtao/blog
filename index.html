@@ -9364,10 +9364,18 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
 .works-box .sb-link{clip-path:inset(0 100% 0 0);transition:clip-path .3s cubic-bezier(.65,0,.35,1),background .22s}
 .works-box.open .sb-link{clip-path:inset(-8px -8px -8px -8px);transition:clip-path .65s cubic-bezier(.22,.8,.2,1) calc(.1s + var(--i)*.055s),background .22s}
 #p-works.on .works-card{animation:worksRise .85s cubic-bezier(.22,.8,.2,1) calc(.08s + var(--i)*.075s) backwards}
-#p-works.on .works-card img{animation:worksZoom 1.3s cubic-bezier(.22,.8,.2,1) calc(.08s + var(--i)*.075s) backwards}
 @keyframes worksRise{from{clip-path:inset(100% 0 0 0 round 12px)}to{clip-path:inset(0 0 0 0 round 12px)}}
-@keyframes worksZoom{from{transform:scale(1.22)}to{transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.subtab,.works-box .sb-link,.works-subbar,.works-box{transition:none!important}#p-works.on .works-card,#p-works.on .works-card img{animation:none}}
+/* 图片：载入前是一片暗色，载入后从磨砂里显影 */
+.works-card img{opacity:0}
+.works-card img.ready{opacity:.72}
+.works-card:hover img.ready{opacity:1}
+#p-works.on .works-card img.ready{animation:worksFrost 1.5s cubic-bezier(.25,.6,.25,1) calc(.22s + var(--i)*.11s) backwards}
+@keyframes worksFrost{
+  0%{opacity:0;filter:blur(26px) saturate(1.5) brightness(1.25);transform:scale(1.18)}
+  35%{opacity:.85;filter:blur(18px) saturate(1.3) brightness(1.15);transform:scale(1.12)}
+  100%{opacity:.72;filter:blur(0) saturate(1) brightness(1);transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){.subtab,.works-box .sb-link,.works-subbar,.works-box{transition:none!important}#p-works.on .works-card,#p-works.on .works-card img.ready{animation:none}}
 @media(max-width:768px){
   .topbar .tab.works-tab{margin-left:0}
   .works-sep{display:block}
@@ -9410,7 +9418,9 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
     var id=idOf(a), c=el('a','works-card'), img=document.querySelector('#p-'+id+' img');
     c.setAttribute('role','button');c.tabIndex=0;c.setAttribute('onclick',"show('"+id+"');return false;");
     c.addEventListener('keydown',function(e){if(e.key==='Enter'){c.click();}});
-    if(img){var i=el('img');i.loading='lazy';i.decoding='async';i.alt='';i.src=img.getAttribute('data-src')||img.getAttribute('src');
+    if(img){var i=el('img');i.decoding='async';i.alt='';
+      i.onload=function(){var go=function(){i.classList.add('ready');};if(i.decode)i.decode().then(go,go);else go();};
+      i.src=img.getAttribute('data-src')||img.getAttribute('src');
       i.onerror=function(){i.remove();};c.appendChild(i);}
     var cap=el('span');c.appendChild(cap);grid.appendChild(c);
     return {src:a.querySelector('.sb-link-txt'),cap:cap};
