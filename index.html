@@ -9384,7 +9384,16 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
 .topbar .subtab{padding:8px 0;font-size:.5rem;letter-spacing:.2em}
 html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 .topbar.sub-open .subtab{clip-path:inset(-4px 0 -4px 0);transition:clip-path .55s cubic-bezier(.22,.8,.2,1) calc(.08s + (6 - var(--i))*.05s),color .25s}
-@media(prefers-reduced-motion:reduce){.subtab,.works-box .sb-link,.works-subbar,.works-box{transition:none!important}#p-works.on .works-card,#p-works.on .works-card img.ready{animation:none}}
+/* 横屏：整排作为一个整体，从右向左连续揭开，前沿柔和过渡；收起时原路收回。
+   遮罩在展开后一直保留，渲染状态前后一致，文字不会跳变 */
+@property --wr{syntax:'<percentage>';inherits:false;initial-value:100%}
+@media (orientation:landscape){
+  .works-subin{--wr:100%;-webkit-mask-image:linear-gradient(to right,transparent var(--wr),#000 calc(var(--wr) + 22%));mask-image:linear-gradient(to right,transparent var(--wr),#000 calc(var(--wr) + 22%));transition:--wr .55s cubic-bezier(.65,0,.35,1)}
+  .topbar .works-subin{transition:--wr .55s cubic-bezier(.65,0,.35,1),visibility 0s .55s}
+  .topbar.sub-open .works-subin,.works-subbar.open .works-subin{--wr:-22%;transition:--wr 1s cubic-bezier(.45,0,.15,1)}
+  .works-subbar .subtab,.works-subbar.open .subtab,.topbar .subtab,.topbar.sub-open .subtab{clip-path:none;transition:color .25s}
+}
+@media(prefers-reduced-motion:reduce){.works-subin,.subtab,.works-box .sb-link,.works-subbar,.works-box{transition:none!important}#p-works.on .works-card,#p-works.on .works-card img.ready{animation:none}}
 @media(max-width:768px){
   .topbar .tab.works-tab{margin-left:0}
   .works-sep{display:block}
