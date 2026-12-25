@@ -3592,7 +3592,11 @@ function show(id,el){
   var oldTab = document.querySelector('.tab.on');
   var oldTabLeft = oldTab ? oldTab.offsetLeft : null;
 
+  // 已在 Works 区内切换子栏目时，Works 保持选中，文字和金线都不重播
+  var keepWorks = !!(oldTab && oldTab.classList.contains('works-tab') && /^(works|gallery|3d|photo|ai|sound|ps|video)$/.test(id));
+
   document.querySelectorAll('.tab,.sb-link').forEach(function(a){
+    if(keepWorks && a===oldTab) return;
     a.classList.remove('on');
     a.removeAttribute('data-dir');
     if(a.tagName==='BUTTON'||a===document.activeElement)a.blur();
@@ -3603,7 +3607,7 @@ function show(id,el){
 
   // set sweep start position on new tab based on direction
   var newTab = document.querySelector('.tab.on');
-  if(newTab && oldTabLeft !== null){
+  if(!keepWorks && newTab && oldTabLeft !== null){
     var dir = newTab.offsetLeft >= oldTabLeft ? 'ltr' : 'rtl';
     // freeze transition, jump to start position, then release
     newTab.style.transition = 'none';
@@ -3614,7 +3618,7 @@ function show(id,el){
     newTab.style.backgroundPosition = '';
   }
 
-  moveIndicator(el);
+  if(!keepWorks) moveIndicator(el);
 
   if(oldPanel){
     var main=document.querySelector('.main');
@@ -3795,6 +3799,7 @@ function moveIndicator(tabEl){
 
   var newLeft=target.offsetLeft;
   var newWidth=target.offsetWidth;
+  ind._key=newLeft+','+newWidth;
   var tok=(ind._tok=(ind._tok||0)+1);
 
   // 隨機不規則參數
@@ -3877,6 +3882,8 @@ window.addEventListener('load',function(){
   });
 });
 window.addEventListener('resize',function(){
+  var on=document.querySelector('.tab.on'), ind=document.getElementById('tabIndicator');
+  if(!on||(ind&&ind._key===on.offsetLeft+','+on.offsetWidth)) return;
   moveIndicator(document.querySelector('.tab.on'));
 });
 var META={};
@@ -5835,10 +5842,9 @@ function triggerStmtPoem(){
     // 不傳 tab 元素：避免觸發「再點一次 Works 就收起」的邏輯
     window.show(newId);
 
-    // 移動指示條 + 讓 topbar 滾到當前 tab 可見
+    // 讓 topbar 滾到當前 tab 可見
     var tab=document.querySelector('.topbar .tab.on');
     if(!tab)return;
-    if(window.moveIndicator)window.moveIndicator(tab);
     var bar=document.querySelector('.topbar');
     var l=tab.offsetLeft, r=l+tab.offsetWidth;
     if(l<bar.scrollLeft+28)bar.scrollTo({left:l-28,behavior:'smooth'});
@@ -9404,7 +9410,8 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(!inline&&subin.parentNode!==subbar)subbar.appendChild(subin);
     bar.classList.toggle('has-sub',inline);
     layout();
-    var on=bar.querySelector('.tab.on');if(on&&window.moveIndicator)moveIndicator(on);
+    var on=bar.querySelector('.tab.on');var ind=document.getElementById('tabIndicator');
+    if(on&&window.moveIndicator&&(!ind||ind._key!==on.offsetLeft+','+on.offsetWidth))moveIndicator(on);
   }
   /* 在原有切换逻辑之外，维护第二行和 Works 的高亮 */
   var KEY='jh-works-last', base=window.show;
@@ -9417,12 +9424,13 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
       if(inSection(current)){id=prev;t=null;}
     }
     if(inSection(id)&&!inSection(current))prev=current;
+    var wasOn=tab.classList.contains('on');
     base(id,t);
     current=id;
     var inSub=IDS.indexOf(id)>-1;
     subs.forEach(function(a){var on=idOf(a)===id;a.classList.toggle('on',on);
       if(on)subin.scrollTo({left:a.offsetLeft-subin.clientWidth/2+a.offsetWidth/2,behavior:'smooth'});});
-    if(inSub){tab.classList.add('on');if(window.moveIndicator)moveIndicator(tab);}
+    if(inSub){tab.classList.add('on');if(!wasOn&&window.moveIndicator)moveIndicator(tab);}
     layout();
     try{localStorage.setItem(KEY,(inSub||id==='works')?id:'');}catch(e){}
   };
