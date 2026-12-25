@@ -8075,6 +8075,7 @@ function doCopy(btn){
       var tr = tabs[i].getBoundingClientRect();
       if(e.clientX >= tr.left && e.clientX <= tr.right && e.clientY >= tr.top && e.clientY <= tr.bottom){
         e.preventDefault();
+        if(tabs[i].classList.contains('works-tab')) return;
         var oc = tabs[i].getAttribute('onclick')||'';
         var m = oc.match(/'([^']+)'/);
         if(m) show(m[1], tabs[i]);
@@ -9357,6 +9358,16 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
 .works-card img{width:100%;height:100%;object-fit:cover;opacity:.72;transition:transform .9s cubic-bezier(.22,.68,0,1),opacity .5s}
 .works-card:hover img{transform:scale(1.04);opacity:1}
 .works-card span{position:absolute;left:0;right:0;bottom:0;padding:34px 16px 13px;background:linear-gradient(transparent,rgba(10,9,8,.88));font-family:'Playfair Display',serif;font-style:italic;font-size:1.05rem;color:var(--parch)}
+/* 动画只用“揭开”裁剪和图片缩放，文字本身不缩放不模糊 */
+.subtab{clip-path:inset(100% 0 0 0);transition:clip-path .3s cubic-bezier(.65,0,.35,1),color .25s}
+.works-subbar.open .subtab{clip-path:inset(-4px 0 -4px 0);transition:clip-path .6s cubic-bezier(.22,.8,.2,1) calc(.14s + var(--i)*.05s),color .25s}
+.works-box .sb-link{clip-path:inset(0 100% 0 0);transition:clip-path .3s cubic-bezier(.65,0,.35,1),background .22s}
+.works-box.open .sb-link{clip-path:inset(-8px -8px -8px -8px);transition:clip-path .65s cubic-bezier(.22,.8,.2,1) calc(.1s + var(--i)*.055s),background .22s}
+#p-works.on .works-card{animation:worksRise .85s cubic-bezier(.22,.8,.2,1) calc(.08s + var(--i)*.075s) backwards}
+#p-works.on .works-card img{animation:worksZoom 1.3s cubic-bezier(.22,.8,.2,1) calc(.08s + var(--i)*.075s) backwards}
+@keyframes worksRise{from{clip-path:inset(100% 0 0 0 round 12px)}to{clip-path:inset(0 0 0 0 round 12px)}}
+@keyframes worksZoom{from{transform:scale(1.22)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.subtab,.works-box .sb-link,.works-subbar,.works-box{transition:none!important}#p-works.on .works-card,#p-works.on .works-card img{animation:none}}
 @media(max-width:768px){
   .topbar .tab.works-tab{margin-left:0}
   .works-sep{display:block}
@@ -9405,6 +9416,8 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
     return {src:a.querySelector('.sb-link-txt'),cap:cap};
   });
 
+  [subs,links,[].slice.call(grid.children)].forEach(function(list){list.forEach(function(e,i){e.style.setProperty('--i',i);});});
+
   function label(){
     var l=(document.documentElement.getAttribute('data-jh-lang')||'').toLowerCase();
     var t=l.indexOf('zh')===0?'作品':l==='it'?'Opere':'Works';
@@ -9425,7 +9438,15 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
   }
   /* 在原有切换逻辑之外，维护第二行和 Works 的高亮 */
   var KEY='jh-works-last', base=window.show;
+  var prev='about', lastToggle=0;
+  function inSection(x){return x==='works'||IDS.indexOf(x)>-1;}
   window.show=function(id,t){
+    /* 作品区打开时再点一次 Works：收起，并回到进来之前的页面 */
+    if(id==='works'&&(t===tab||t===side)){
+      var now=Date.now();if(now-lastToggle<700)return;lastToggle=now;
+      if(inSection(current)){id=prev;t=null;}
+    }
+    if(inSection(id)&&!inSection(current))prev=current;
     base(id,t);
     current=id;
     var inSub=IDS.indexOf(id)>-1;
