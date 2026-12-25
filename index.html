@@ -2531,68 +2531,8 @@ function rippleThen(e,el,id){
   rip.style.cssText='width:'+size+'px;height:'+size+'px;left:'+x+'px;top:'+y+'px;';
   el.appendChild(rip);
   setTimeout(function(){rip.remove();},600);
-  setTimeout(function(){
-    var oldTab2 = document.querySelector('.tab.on');
-    var oldTabLeft2 = oldTab2 ? oldTab2.offsetLeft : null;
-
-    document.querySelectorAll('.tab,.sb-link').forEach(function(a){
-      a.classList.remove('on');
-      a.removeAttribute('data-dir');
-      var oc=a.getAttribute('onclick')||'';
-      if(oc.indexOf("'"+id+"'")!==-1)a.classList.add('on');
-    });
-
-    var newTab2 = document.querySelector('.tab.on');
-    if(newTab2 && oldTabLeft2 !== null){
-      var dir2 = newTab2.offsetLeft >= oldTabLeft2 ? 'ltr' : 'rtl';
-      newTab2.style.transition = 'none';
-      newTab2.style.backgroundPosition = dir2 === 'ltr' ? '100% 0' : '-100% 0';
-      void newTab2.offsetWidth;
-      newTab2.style.transition = '';
-      newTab2.style.backgroundPosition = '';
-    }
-
-
-    var activeTab=document.querySelector('.tab.on');
-    moveIndicator(activeTab);
-    if(activeTab){
-      var topbar=document.querySelector('.topbar');
-      if(topbar){
-        var tLeft=activeTab.offsetLeft;
-        var tRight=tLeft+activeTab.offsetWidth;
-        var visLeft=topbar.scrollLeft;
-        var visRight=visLeft+topbar.clientWidth;
-        if(tLeft<visLeft+28){topbar.scrollTo({left:tLeft-28,behavior:'smooth'});}
-        else if(tRight>visRight-28){topbar.scrollTo({left:tRight-topbar.clientWidth+28,behavior:'smooth'});}
-      }
-    }
-    var oldPanel=document.querySelector('.panel.on');
-    var newPanel=document.getElementById('p-'+id);
-    if(!oldPanel||oldPanel===newPanel){return;}
-    var main=document.querySelector('.main');
-    if(main)main.scrollTo({top:0,behavior:'smooth'});
-    window.scrollTo({top:0,behavior:'smooth'});
-    oldPanel.style.transition='opacity .5s cubic-bezier(.4,0,.2,1)';
-    oldPanel.style.opacity='0';
-    setTimeout(function(){
-      // 如果已被其他切換搶先，直接放棄
-      if(document.querySelector('.panel.on')!==oldPanel)return;
-      oldPanel.classList.remove('on');
-      oldPanel.style.transition='';
-      oldPanel.style.opacity='';
-      newPanel.style.opacity='0';
-      newPanel.style.transition='none';
-      newPanel.classList.add('on');
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){
-          newPanel.style.transition='opacity .7s cubic-bezier(.25,.8,.25,1)';
-          newPanel.style.opacity='1';
-          revealPanelCards(newPanel);
-          setTimeout(function(){newPanel.style.transition='';},740);
-        });
-      });
-    },480);
-  },180);
+  // 走和点 tab 一样的 show()，Works 会跟着打开
+  setTimeout(function(){ window.show(id); },180);
 }
 </script>
 <style id="zh-nav-size">
