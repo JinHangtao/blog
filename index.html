@@ -9290,6 +9290,30 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 #p-about .ph-n,#p-gallery .ph-n,#p-3d .ph-n,#p-photo .ph-n,#p-ai .ph-n,#p-sound .ph-n,#p-ps .ph-n,#p-video .ph-n{display:none}
 /* Statement 页不显示顶部的小标签 */
 #p-stmt .stmt-eyebrow{display:none}
+/* 宽屏：子栏目接在 Statement 后面，从左向右展开；Works 单独靠右 */
+.topbar .works-subin{margin-left:0;margin-right:0;padding:0 0 0 22px}
+.topbar .works-subin::after{right:auto;left:0}
+.topbar.has-sub .tab.works-tab{margin-left:auto}
+.topbar.sub-open .subtab{transition-delay:calc(.08s + var(--i)*.05s),0s}
+@media (orientation:landscape){
+  .topbar .works-subin{-webkit-mask-image:linear-gradient(to left,transparent var(--wr),#000 calc(var(--wr) + 22%));mask-image:linear-gradient(to left,transparent var(--wr),#000 calc(var(--wr) + 22%))}
+  .topbar.sub-open .subtab{transition-delay:0s}
+}
+/* 分隔线：几乎隐形的一道缝，展开后像呼吸一样缓慢明暗 */
+.topbar .works-subin::after{height:16px;margin-top:-8px;background:linear-gradient(transparent,rgba(196,170,122,.42),transparent);transform:scaleY(0);transition:opacity .5s,transform .5s}
+.topbar.sub-open .works-subin::after{opacity:.7;transform:scaleY(1);transition:opacity 1.2s .3s,transform 1.4s cubic-bezier(.22,.8,.2,1) .3s;animation:worksSeam 7s ease-in-out 1.7s infinite}
+@keyframes worksSeam{50%{opacity:.25}}
+/* 横屏：展开从右向左，收起从左向右。--wr 控制展开，--wx 控制收起 */
+@property --wx{syntax:'<percentage>';inherits:false;initial-value:100%}
+@media (orientation:landscape){
+  .works-subin,.topbar .works-subin{--wx:100%;
+    -webkit-mask-image:linear-gradient(to right,transparent var(--wr),#000 calc(var(--wr) + 22%)),linear-gradient(to right,transparent var(--wx),#000 calc(var(--wx) + 22%));
+    mask-image:linear-gradient(to right,transparent var(--wr),#000 calc(var(--wr) + 22%)),linear-gradient(to right,transparent var(--wx),#000 calc(var(--wx) + 22%));
+    -webkit-mask-composite:source-in;mask-composite:intersect;
+    transition:--wx .7s cubic-bezier(.45,0,.25,1),--wr 0s .7s,visibility 0s .7s}
+  .topbar.sub-open .works-subin,.works-subbar.open .works-subin{--wr:-22%;--wx:-22%;transition:--wr 1s cubic-bezier(.45,0,.15,1),--wx 0s,visibility 0s}
+}
+@media(prefers-reduced-motion:reduce){.topbar .works-subin::after{animation:none!important;transition:none!important}}
 </style>
 <script id="works-js">
 (function(){
