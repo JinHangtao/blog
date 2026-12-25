@@ -9281,8 +9281,6 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
 @media (hover:hover) and (pointer:fine){.subtab:hover{color:var(--parch)}}
 .subtab.on{color:var(--gold)}
 html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
-.sb-nav .works-link{margin-top:17px;position:relative}
-.sb-nav .works-link::before{content:'';position:absolute;left:4px;right:4px;top:-9px;height:1px;background:var(--line)}
 .works-box{flex-shrink:0;overflow:hidden;height:0;visibility:hidden;transition:height .55s cubic-bezier(.65,0,.35,1),visibility .55s}
 .works-box.open{visibility:visible}
 .works-box>div{display:flow-root;padding-top:1px}
@@ -9336,13 +9334,17 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   .works-grid{grid-template-columns:1fr 1fr;gap:8px}
   .works-card span{font-size:.9rem;padding:26px 10px 9px}
 }
-/* 横屏：顶栏和 Works 子栏目标题放大、提亮 */
-@media (orientation:landscape){
-  .topbar .tab{font-size:.74rem;letter-spacing:.22em}
-  .topbar .tab.on{letter-spacing:.24em}
+/* 手机 / 平板横屏：只放大 Works 子栏目标题 */
+@media (orientation:landscape) and (pointer:coarse){
   .subtab,.topbar .subtab{font-size:.72rem;letter-spacing:.18em;color:#969188}
   .subtab.on,.topbar .subtab.on{color:var(--gold)}
   html[data-jh-lang="zh"] .subtab,html[data-jh-lang="zh"] .topbar .subtab{font-size:.92rem;letter-spacing:.1em}
+}
+/* 电脑端：顶栏和子栏目与 LANG 大小一致 */
+@media (min-width:769px) and (pointer:fine){
+  .topbar .tab,.subtab,.topbar .subtab{font-size:.6rem;letter-spacing:.28em}
+  .topbar .tab.on{letter-spacing:.3em}
+  html[data-jh-lang="zh"] .topbar .tab,html[data-jh-lang="zh"] .subtab,html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.14em}
 }
 </style>
 <script id="works-js">
