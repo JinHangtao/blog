@@ -3572,7 +3572,8 @@ if(isTouch){
 var _showToken = null;
 function show(id,el){
   // 同步 tab hash（replaceState，不新增历史）
-  if(history.replaceState) history.replaceState(null,'','#'+id);
+  // Works 区不写进网址，重新打开时不会自动回到 Works
+  if(history.replaceState) history.replaceState(null,'',/^(works|gallery|3d|photo|ai|sound|ps|video)$/.test(id)?location.pathname+location.search:'#'+id);
   var oldPanel=document.querySelector('.panel.on');
   var newPanel=document.getElementById('p-'+id);
   if(oldPanel===newPanel)return;
@@ -9335,6 +9336,14 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   .works-grid{grid-template-columns:1fr 1fr;gap:8px}
   .works-card span{font-size:.9rem;padding:26px 10px 9px}
 }
+/* 横屏：顶栏和 Works 子栏目标题放大、提亮 */
+@media (orientation:landscape){
+  .topbar .tab{font-size:.74rem;letter-spacing:.22em}
+  .topbar .tab.on{letter-spacing:.24em}
+  .subtab,.topbar .subtab{font-size:.72rem;letter-spacing:.18em;color:#969188}
+  .subtab.on,.topbar .subtab.on{color:var(--gold)}
+  html[data-jh-lang="zh"] .subtab,html[data-jh-lang="zh"] .topbar .subtab{font-size:.92rem;letter-spacing:.1em}
+}
 </style>
 <script id="works-js">
 (function(){
@@ -9414,7 +9423,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(on&&window.moveIndicator&&(!ind||ind._key!==on.offsetLeft+','+on.offsetWidth))moveIndicator(on);
   }
   /* 在原有切换逻辑之外，维护第二行和 Works 的高亮 */
-  var KEY='jh-works-last', base=window.show;
+  var base=window.show;
   var prev='about', lastToggle=0;
   function inSection(x){return x==='works'||IDS.indexOf(x)>-1;}
   window.show=function(id,t){
@@ -9432,18 +9441,15 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
       if(on)subin.scrollTo({left:a.offsetLeft-subin.clientWidth/2+a.offsetWidth/2,behavior:'smooth'});});
     if(inSub){tab.classList.add('on');if(!wasOn&&window.moveIndicator)moveIndicator(tab);}
     layout();
-    try{localStorage.setItem(KEY,(inSub||id==='works')?id:'');}catch(e){}
   };
   window.addEventListener('resize',fit);window.addEventListener('load',fit);
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
   label();fit();
-  /* 上次停在作品页就关掉的访客，再打开时回到那里 */
+  /* 只响应别人分享的直达链接（如 #gallery），不记忆上次位置 */
+  try{localStorage.removeItem('jh-works-last');}catch(e){}
   window.addEventListener('load',function(){
-    var h=location.hash.slice(1), last='';
-    if(h.indexOf('blog-')===0)return;
-    try{last=localStorage.getItem(KEY)||'';}catch(e){}
-    var go=(h==='works'||IDS.indexOf(h)>-1)?h:(!h||h===last)?last:'';
-    if(go==='works'||IDS.indexOf(go)>-1)setTimeout(function(){show(go);},350);
+    var h=location.hash.slice(1);
+    if(h==='works'||IDS.indexOf(h)>-1)setTimeout(function(){show(h);},350);
   });
 })();
 </script>
