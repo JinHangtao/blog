@@ -9314,6 +9314,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   .topbar.sub-open .works-subin,.works-subbar.open .works-subin{--wr:-22%;--wx:-22%;transition:--wr 1s cubic-bezier(.45,0,.15,1),--wx 0s,visibility 0s}
 }
 @media(prefers-reduced-motion:reduce){.topbar .works-subin::after{animation:none!important;transition:none!important}}
+/* 常驻三个 tab 未选中时用实色文字，粗细和亮度与 Works 子栏目一致 */
+@media (min-width:769px){
+  .topbar .tab:not(.on):not(.works-tab):not(:hover){background:none;color:var(--fg-d);-webkit-text-fill-color:var(--fg-d)}
+}
 </style>
 <script id="works-js">
 (function(){
