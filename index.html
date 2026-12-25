@@ -9271,7 +9271,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
 .works-subin{display:flex;gap:26px;padding:0 var(--pad);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
 .works-subin::-webkit-scrollbar{display:none}
 .subtab{flex-shrink:0;white-space:nowrap;padding:12px 0;font-family:'Jost',sans-serif;font-weight:400;font-size:.58rem;letter-spacing:.24em;text-transform:uppercase;text-decoration:none;cursor:none;color:var(--fg-d);transition:color .25s}
-.subtab:hover{color:var(--parch)}
+@media (hover:hover) and (pointer:fine){.subtab:hover{color:var(--parch)}}
 .subtab.on{color:var(--gold)}
 html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
 .sb-nav .works-link{margin-top:17px;position:relative}
