@@ -5809,7 +5809,8 @@ function triggerStmtPoem(){
 (function(){
   if(!('ontouchstart' in window)&&navigator.maxTouchPoints===0)return;
 
-  var TABS=['about','blog','gallery','3d','photo','ai','sound','ps','video','stmt'];
+  // 顺序与手机顶栏一致：About → Blog → Statement → Works → 各子栏目
+  var TABS=['about','blog','stmt','works','gallery','3d','photo','ai','sound','ps','video'];
   var wrap=document.getElementById('panelWrap');
 
   function getCurrentIdx(){
@@ -5822,100 +5823,26 @@ function triggerStmtPoem(){
 
   var sx=0,sy=0,dirLocked=null,tracking=false;
 
-  // _goToken 放在 goTo() 外部（IIFE 作用域），与 show() 的 _showToken 同理：
-  // 新调用覆盖 token，旧 setTimeout 闭包持有的 gtoken 对不上，自动放弃。
-  var _goToken = null;
+  // 统一走 window.show()，这样滑动和点击的状态一致（Works 第二行、高亮、panelChanged 等）
   function goTo(newId){
     var oldPanel=document.querySelector('.panel.on');
-    var newPanel=document.getElementById('p-'+newId);
-    if(!oldPanel||oldPanel===newPanel){return;}
+    if(!oldPanel||oldPanel.id==='p-'+newId)return;
 
     // 暫停 video，恢復 iframe overlay
     oldPanel.querySelectorAll('video').forEach(function(v){try{v.pause();}catch(e){}});
     oldPanel.querySelectorAll('[id$="Overlay"]').forEach(function(o){o.style.pointerEvents='auto';});
 
-    // 同步 tab 高亮 + directional sweep
-    var oldTab = document.querySelector('.tab.on');
-    var oldTabLeft = oldTab ? oldTab.offsetLeft : null;
+    // 不傳 tab 元素：避免觸發「再點一次 Works 就收起」的邏輯
+    window.show(newId);
 
-    document.querySelectorAll('.tab,.sb-link').forEach(function(a){
-      a.classList.remove('on');
-      a.removeAttribute('data-dir');
-      if(a.tagName==='BUTTON'||a===document.activeElement)a.blur();
-      var oc=a.getAttribute('onclick')||'';
-      if(oc.indexOf("'"+newId+"'")!==-1)a.classList.add('on');
-    });
-
-    var newTab = document.querySelector('.tab.on');
-    if(newTab && oldTabLeft !== null){
-      var dir = newTab.offsetLeft >= oldTabLeft ? 'ltr' : 'rtl';
-      newTab.style.transition = 'none';
-      newTab.style.backgroundPosition = dir === 'ltr' ? '100% 0' : '-100% 0';
-      void newTab.offsetWidth;
-      newTab.style.transition = '';
-      newTab.style.backgroundPosition = '';
-    }
-
-    // 移動指示條 + 自動讓 topbar 滾到當前 tab 可見
-    var activeTab=document.querySelector('.tab.on');
-    moveIndicator(activeTab);
-    if(activeTab){
-      var topbar=document.querySelector('.topbar');
-      if(topbar){
-        var tLeft=activeTab.offsetLeft;
-        var tRight=tLeft+activeTab.offsetWidth;
-        var visLeft=topbar.scrollLeft;
-        var visRight=visLeft+topbar.clientWidth;
-        if(tLeft<visLeft+28){
-          topbar.scrollTo({left:tLeft-28,behavior:'smooth'});
-        } else if(tRight>visRight-28){
-          topbar.scrollTo({left:tRight-topbar.clientWidth+28,behavior:'smooth'});
-        }
-      }
-    }
-
-    // 丝滑滚回顶部
-    var main=document.querySelector('.main');
-    if(main)main.scrollTo({top:0,behavior:'smooth'});
-    window.scrollTo({top:0,behavior:'smooth'});
-
-    // 淡出旧 panel（同时轻微虚化，与进场的对焦效果呼应）
-    oldPanel.style.transition='opacity .42s var(--ease-out), filter .42s var(--ease-out)';
-    oldPanel.style.opacity='0';
-    oldPanel.style.filter='blur(calc(var(--blur-in) * .8))';
-
-    _goToken = {};
-    var gtoken = _goToken;
-    setTimeout(function(){
-      if(gtoken !== _goToken) return;
-      oldPanel.classList.remove('on');
-      oldPanel.style.transition='';
-      oldPanel.style.opacity='';
-      oldPanel.style.transform='';
-      oldPanel.style.filter='';
-
-      // 新 panel：从虚焦淡入（只动 opacity + filter，不用 transform，避免动画期间拦截触控滚动）
-      newPanel.style.opacity='0';
-      newPanel.style.transform='';
-      newPanel.style.filter='blur(calc(var(--blur-in) * 1.2))';
-      newPanel.style.transition='none';
-      newPanel.classList.add('on');
-
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){
-          newPanel.style.transition='opacity .7s var(--ease-out), filter .85s var(--ease-out)';
-          newPanel.style.opacity='1';
-          newPanel.style.filter='none';
-          animatePanelTitle(newPanel);
-          revealPanelCards(newPanel);
-          if(newId==='stmt')setTimeout(triggerStmtPoem,160);
-          setTimeout(function(){
-            newPanel.style.transition='';
-            if(gtoken === _goToken) newPanel.style.filter='';
-          },900);
-        });
-      });
-    },480);
+    // 移動指示條 + 讓 topbar 滾到當前 tab 可見
+    var tab=document.querySelector('.topbar .tab.on');
+    if(!tab)return;
+    if(window.moveIndicator)window.moveIndicator(tab);
+    var bar=document.querySelector('.topbar');
+    var l=tab.offsetLeft, r=l+tab.offsetWidth;
+    if(l<bar.scrollLeft+28)bar.scrollTo({left:l-28,behavior:'smooth'});
+    else if(r>bar.scrollLeft+bar.clientWidth-28)bar.scrollTo({left:r-bar.clientWidth+28,behavior:'smooth'});
   }
 
   // ── 手势归属：文章（overlay）打开 / 飞行 / 刚关闭时，tab 左右滑一律不接管 ──
