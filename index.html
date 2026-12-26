@@ -9348,6 +9348,9 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 @media (max-width:768px), (orientation:portrait){
   .topbar .tab,.subtab,.topbar .subtab{line-height:12px}
 }
+/* 顶栏标题不再用 background-clip:text 上色（长按/切换时浏览器可能把整块背景画成方块），改为纯文字颜色 */
+.topbar .tab{background:none !important;-webkit-text-fill-color:currentColor !important;filter:none !important;will-change:auto;color:var(--fg-d);-webkit-tap-highlight-color:transparent;transition:color .25s,transform .28s cubic-bezier(.4,0,.2,1)}
+.topbar .tab.on{color:var(--gold)}
 </style>
 <script id="works-js">
 (function(){
