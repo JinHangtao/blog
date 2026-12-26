@@ -9324,6 +9324,11 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 /* 顶栏间距统一 30px；分隔线嵌在 Statement 与 Gallery 的间距正中 */
 .topbar .works-subin{gap:30px;margin-left:-15px;padding-left:15px;top:.5px}
 .topbar .works-subin::after{left:-2px}
+/* 电脑端：顶栏未选中项的 hover 亮法与 Works 子栏目一致（纯色过渡到 --parch，不叠滤镜） */
+@media (min-width:769px) and (hover:hover) and (pointer:fine){
+  .topbar .tab:not(.on){background:none;color:var(--fg-d);-webkit-text-fill-color:currentColor;filter:none;transition:color .25s,transform .28s cubic-bezier(.4,0,.2,1)}
+  .topbar .tab:not(.on):hover{color:var(--parch);-webkit-text-fill-color:currentColor;filter:none}
+}
 </style>
 <script id="works-js">
 (function(){
