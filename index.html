@@ -9344,6 +9344,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 @media (min-width:769px) and (orientation:landscape) and (pointer:coarse){
   .topbar .tab,.topbar .subtab{line-height:17px}
 }
+/* 手机端 / 竖屏：顶栏和 Works 子栏目固定行高，切中文时不再撑高、不再把整页往下推 */
+@media (max-width:768px), (orientation:portrait){
+  .topbar .tab,.subtab,.topbar .subtab{line-height:12px}
+}
 </style>
 <script id="works-js">
 (function(){
