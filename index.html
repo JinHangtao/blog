@@ -8544,7 +8544,7 @@ document.addEventListener('click',function(e){
     }
 
     /* 参与淡入淡出的元素：全部 tab + 视口内文字有变化的块 */
-    var tabEls=[].slice.call(document.querySelectorAll('.topbar .tab'));
+    var tabEls=[].slice.call(document.querySelectorAll('.topbar .tab,.subtab'));   /* 子栏目即使文字没变也一起重新过渡 */
     var fades=[], vis=[];
     tabEls.forEach(function(el,i){ fades.push({el:el,dOut:i*18,dIn:i*18}); });
     /* 左侧栏竖排导航（横屏电脑/平板）：同样整体参与，即使文字没变也一起淡出淡入，自上而下错开 */
@@ -9333,6 +9333,13 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 @media (min-width:769px) and (hover:hover) and (pointer:fine){
   .topbar .tab:not(.on){background:none;color:var(--fg-d);-webkit-text-fill-color:currentColor;filter:none;transition:color .25s,transform .28s cubic-bezier(.4,0,.2,1)}
   .topbar .tab:not(.on):hover{color:var(--parch);-webkit-text-fill-color:currentColor;filter:none}
+}
+/* 横屏顶栏固定行高：中文字体默认行高更高，不固定会把整页往下顶 */
+@media (min-width:769px) and (orientation:landscape){
+  .topbar .tab,.topbar .subtab{line-height:12px}
+}
+@media (min-width:769px) and (orientation:landscape) and (pointer:coarse){
+  .topbar .tab,.topbar .subtab{line-height:17px}
 }
 </style>
 <script id="works-js">
