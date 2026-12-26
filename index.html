@@ -8529,7 +8529,7 @@ document.addEventListener('click',function(e){
         if(r.bottom<lo || r.top>hi) return;
         m.set(el,{x:r.left,y:r.top,w:r.width,h:r.height}); count++;
         var tg=el.nodeName.toLowerCase();
-        if(depth>=9||tg==='svg'||tg==='canvas'||tg==='img'||tg==='video'||tg==='iframe') return;
+        if(depth>=9||(el.classList&&el.classList.contains('works-card'))||tg==='svg'||tg==='canvas'||tg==='img'||tg==='video'||tg==='iframe') return;
         for(var c=el.firstElementChild;c;c=c.nextElementSibling) walk(c,depth+1);
       }
       roots.forEach(function(r){ if(r) walk(r,0); });
@@ -9235,7 +9235,10 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
 .works-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .works-card{position:relative;display:block;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card2);text-decoration:none;cursor:none}
 .works-card img{width:100%;height:100%;object-fit:cover;opacity:.72;transition:transform .9s cubic-bezier(.22,.68,0,1),opacity .5s}
-.works-card b{display:block;font-weight:inherit}
+.works-card b{display:block;font-weight:inherit;line-height:1.35}
+/* 渐变层向下多铺 2px，盖住缩放和亚像素取整时可能露出的细缝 */
+.works-card>span::after{content:'';position:absolute;left:0;right:0;top:100%;height:2px;background:rgba(10,9,8,.88)}
+.works-card>span{margin-bottom:-.5px}
 .works-card:hover img{transform:scale(1.04);opacity:1}
 .works-card span{position:absolute;left:0;right:0;bottom:0;padding:34px 16px 13px;background:linear-gradient(transparent,rgba(10,9,8,.88));font-family:'Playfair Display',serif;font-style:italic;font-size:1.05rem;color:var(--parch)}
 /* 动画只用“揭开”裁剪和图片缩放，文字本身不缩放不模糊 */
