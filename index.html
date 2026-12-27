@@ -8671,7 +8671,9 @@ document.addEventListener('click',function(e){
       var beg={left:f.left+'px',top:(f.top+f.height/2-6)+'px',fontSize:fs.fontSize,letterSpacing:fs.letterSpacing,color:fs.color};
       flyEl=document.createElement('span'); flyEl.textContent=labelFor(id); flyEl.setAttribute('aria-hidden','true');
       flyEl.style.cssText="position:fixed;z-index:9999;pointer-events:none;white-space:nowrap;line-height:12px;font-family:'Jost',sans-serif;text-transform:uppercase";
-      Object.assign(flyEl.style,beg); document.body.appendChild(flyEl);
+      Object.assign(flyEl.style,beg);
+      ['fontFamily','fontWeight','fontStyle','fontStretch','fontKerning','textRendering','webkitFontSmoothing','MozOsxFontSmoothing','textShadow'].forEach(function(k){ flyEl.style[k]=ts[k]; });   /* 字形与按钮本体完全一致，落位换回时不跳 */
+      document.body.appendChild(flyEl);
       flyFrom=src; src.style.visibility='hidden';
       var gone=c.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out',fill:'forwards'});
       var go=flyEl.animate([beg,end],{duration:460,easing:'cubic-bezier(.45,0,.15,1)',fill:'forwards'});
