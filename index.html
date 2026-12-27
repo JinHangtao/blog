@@ -8652,13 +8652,40 @@ document.addEventListener('click',function(e){
   function labelFor(id){ for(var i=0;i<LANGS.length;i++) if(LANGS[i].id===id) return LANGS[i].label; return 'LANG'; }
 
   /* 顶栏语言按钮：自己单独换字（自下而上）；Works 的让位由整体过渡处理 */
-  var topA=[];
+  var topA=[], flySrc=null, flyEl=null, flyFrom=null;
+  function dropFly(){ if(flyEl){ flyEl.remove(); flyEl=null; } if(flyFrom){ flyFrom.style.visibility=''; flyFrom=null; } }
   function swapTop(id,anim){
     var btn=document.querySelector('.topbar .lang-btn'), c=btn&&btn.querySelector('.lang-cur');
-    topA.forEach(function(a){a.cancel();}); topA=[];
+    topA.forEach(function(a){a.cancel();}); topA=[]; dropFly();
+    var src=flySrc; flySrc=null;
     function put(){ btn.setAttribute('data-l',id); c.textContent=labelFor(id); }
     if(!c) return;
     if(!anim || !btn.offsetWidth || !c.animate || matchMedia('(prefers-reduced-motion: reduce)').matches){ put(); return; }
+    /* 从菜单里点选：那一行的缩写原样飞到按钮位置 */
+    if(src){
+      var f=src.getBoundingClientRect(), fs=getComputedStyle(src);
+      var oldT=c.textContent, oldL=btn.getAttribute('data-l');
+      put(); var t=c.getBoundingClientRect(), ts=getComputedStyle(btn);                 /* 量出落点后立刻还原 */
+      var end={left:t.left+'px',top:(t.top+t.height/2-6)+'px',fontSize:ts.fontSize,letterSpacing:ts.letterSpacing,color:'var(--gold-p)'};
+      c.textContent=oldT; if(oldL===null) btn.removeAttribute('data-l'); else btn.setAttribute('data-l',oldL);
+      var beg={left:f.left+'px',top:(f.top+f.height/2-6)+'px',fontSize:fs.fontSize,letterSpacing:fs.letterSpacing,color:fs.color};
+      flyEl=document.createElement('span'); flyEl.textContent=labelFor(id); flyEl.setAttribute('aria-hidden','true');
+      flyEl.style.cssText="position:fixed;z-index:9999;pointer-events:none;white-space:nowrap;line-height:12px;font-family:'Jost',sans-serif;text-transform:uppercase";
+      Object.assign(flyEl.style,beg); document.body.appendChild(flyEl);
+      flyFrom=src; src.style.visibility='hidden';
+      var gone=c.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out',fill:'forwards'});
+      var go=flyEl.animate([beg,end],{duration:460,easing:'cubic-bezier(.45,0,.15,1)',fill:'forwards'});
+      topA=[gone,go];
+      go.onfinish=function(){
+        put();   /* 本体先换好但仍隐藏；顶层的字留到菜单收完，避免被收回的面板盖住 */
+        var dim=flyEl.animate([{color:getComputedStyle(flyEl).color},{color:getComputedStyle(btn).getPropertyValue('--fg-d').trim()||'#827d77'}],
+          {duration:1100,easing:'cubic-bezier(.4,0,.4,1)',fill:'forwards'});
+        topA.push(dim);
+        dim.onfinish=function(){ gone.cancel(); dropFly(); };
+      };
+      return;
+    }
+
     /* 柔边遮罩自下而上扫过：旧字从底部开始隐去并上浮，新字从底部开始显现并升起 */
     function wipe(dir){ var g='linear-gradient(to '+dir+',#000 33.4%,transparent 66.6%)';
       c.style.webkitMaskImage=c.style.maskImage=g; c.style.webkitMaskSize=c.style.maskSize='100% 300%'; }
@@ -8726,6 +8753,7 @@ document.addEventListener('click',function(e){
     var l=LANGS[i];
     if(l.id===cur){ closeMenu(); return; }
     setHot(i);
+    flySrc=(l.id!=='orig' && openBtn && openBtn.closest('.topbar'))?items[i].querySelector('.lang-code'):null;   /* 仅电脑端顶栏 */
     items.forEach(function(b,k){b.classList.toggle('on',k===i);});
     lens.animate([{transform:'translateY('+yOf(i)+'px) scale(.97)'},{transform:'translateY('+yOf(i)+'px) scale(1)'}],{duration:300,easing:'cubic-bezier(.3,1.35,.5,1)'});
     setTimeout(function(){ setLang(l.id,true); },60);
