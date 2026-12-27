@@ -8651,9 +8651,34 @@ document.addEventListener('click',function(e){
 
   function labelFor(id){ for(var i=0;i<LANGS.length;i++) if(LANGS[i].id===id) return LANGS[i].label; return 'LANG'; }
 
+  /* 顶栏语言按钮：自己单独换字（自下而上）；Works 的让位由整体过渡处理 */
+  var topA=[];
+  function swapTop(id,anim){
+    var btn=document.querySelector('.topbar .lang-btn'), c=btn&&btn.querySelector('.lang-cur');
+    topA.forEach(function(a){a.cancel();}); topA=[];
+    function put(){ btn.setAttribute('data-l',id); c.textContent=labelFor(id); }
+    if(!c) return;
+    if(!anim || !btn.offsetWidth || !c.animate || matchMedia('(prefers-reduced-motion: reduce)').matches){ put(); return; }
+    /* 柔边遮罩自下而上扫过：旧字从底部开始隐去并上浮，新字从底部开始显现并升起 */
+    function wipe(dir){ var g='linear-gradient(to '+dir+',#000 33.4%,transparent 66.6%)';
+      c.style.webkitMaskImage=c.style.maskImage=g; c.style.webkitMaskSize=c.style.maskSize='100% 300%'; }
+    function unwipe(){ c.style.webkitMaskImage=c.style.maskImage=c.style.webkitMaskSize=c.style.maskSize=''; }
+    function at(y){ return {webkitMaskPosition:'0% '+y+'%',maskPosition:'0% '+y+'%'}; }
+    wipe('bottom');
+    var out=c.animate([Object.assign({opacity:1,translate:'0px 0px'},at(0)),Object.assign({opacity:0,translate:'0px -8px'},at(100))],
+      {duration:370,easing:'cubic-bezier(.45,0,.75,.6)',fill:'forwards'});
+    topA=[out];
+    out.onfinish=function(){
+      put(); wipe('top'); out.cancel();
+      var inn=c.animate([Object.assign({opacity:0,translate:'0px 10px'},at(0)),Object.assign({opacity:1,translate:'0px 0px'},at(100))],
+        {duration:720,easing:'cubic-bezier(.22,.8,.24,1)',fill:'backwards'});
+      inn.onfinish=unwipe; topA=[inn];
+    };
+  }
+
   function setLang(id,save){
-    cur=id; apply(id,save); refreshLb(save);
-    document.querySelectorAll('.lang-btn .lang-cur').forEach(function(el){
+    cur=id; apply(id,save); swapTop(id,save); refreshLb(save);   /* 页面其他文字点击即开始，和原来一样 */
+    document.querySelectorAll('.mob-lang .lang-cur').forEach(function(el){
       el.textContent=labelFor(id);
       if(save && el.animate) el.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.32,.72,0,1)'});
     });
@@ -9351,6 +9376,17 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 /* 顶栏标题不再用 background-clip:text 上色（长按/切换时浏览器可能把整块背景画成方块），改为纯文字颜色 */
 .topbar .tab{background:none !important;-webkit-text-fill-color:currentColor !important;filter:none !important;will-change:auto;color:var(--fg-d);-webkit-tap-highlight-color:transparent;transition:color .25s,transform .28s cubic-bezier(.4,0,.2,1)}
 .topbar .tab.on{color:var(--gold)}
+/* 电脑端：语言入口与 Works 标题同色同号，间距和左侧三个 tab 一致（30px） */
+@media (min-width:769px){
+  .topbar .lang-btn{font-size:.6rem;letter-spacing:.28em;color:var(--fg-d)}
+  .topbar .lang-btn[data-l="zh"]{font-size:.72rem;letter-spacing:.14em}
+  .topbar .lang-btn:hover,.topbar .lang-btn:focus-visible,.topbar .lang-btn.is-open{color:var(--parch)}
+  .topbar .works-tab+.lang-btn{margin-left:30px}
+  .topbar .works-tab+.lang-btn::before{content:none}
+}
+/* 语言入口的排版盒子与 tab 相同，文字基线对齐 */
+@media (min-width:769px){.topbar .lang-btn{display:block;line-height:12px;font-family:'Jost',sans-serif;top:0}}
+@media (min-width:769px) and (orientation:landscape) and (pointer:coarse){.topbar .lang-btn{line-height:17px}}
 </style>
 <script id="works-js">
 (function(){
