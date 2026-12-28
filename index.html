@@ -2129,13 +2129,18 @@ button, a, input, label, [onclick], video {
   transform:translateY(0);
 }
 /* 悬浮长胶囊 */
-#artCommentRow.art-comment-row{ left:var(--pad); right:var(--pad); bottom:14px; padding:8px; border-radius:999px; background:rgba(30,28,25,.4); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+#artCommentRow.art-comment-row{ left:var(--pad); right:var(--pad); bottom:14px; padding:8px; border-radius:999px; background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
 #artCommentRow input, #artCommentRow button{ border-radius:999px !important; }
 #artCommentRow input{ background:rgba(255,255,255,.03) !important; }
 #artCommentRow input:focus{ background:rgba(255,255,255,.065) !important; }
 @media(max-width:768px){
   #artCommentRow.art-comment-row{ left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom,0px)); padding:10px; border-radius:30px; }
 }
+/* 去掉外层后，三个控件各自半透明 + 毛玻璃 */
+#artCommentRow input, #artCommentRow button{ -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+#artCommentRow input{ background:rgba(255,255,255,.025) !important; }
+#artCommentRow input:focus{ background:rgba(255,255,255,.06) !important; }
+#artCommentRow button{ background:rgba(196,154,82,.09) !important; }
 /* CSS 级硬保险：留言框真正"可点击"必须同时满足 #articleOverlay 处于 art-on（文章打开中）。
    不管 JS 那边的 dock/undock 逻辑将来有没有新 bug、有没有漏掉某个触发点，
    只要文章已经关闭，这条规则本身就保证它绝不会再挡住下面元素的点击。 */
