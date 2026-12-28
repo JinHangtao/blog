@@ -9309,7 +9309,7 @@ html[data-jh-lang="zh"] .subtab{font-size:.8rem;letter-spacing:.14em}
 .works-box .sb-link{clip-path:inset(0 100% 0 0);transition:clip-path .3s cubic-bezier(.65,0,.35,1),background .22s}
 .works-box.open .sb-link{clip-path:inset(-8px -8px -8px -8px);transition:clip-path .65s cubic-bezier(.22,.8,.2,1) calc(.1s + var(--i)*.055s),background .22s}
 #p-works.on .works-card{animation:worksRise .85s cubic-bezier(.22,.8,.2,1) calc(.08s + var(--i)*.075s) backwards}
-@keyframes worksRise{from{clip-path:inset(100% 0 0 0 round 12px)}to{clip-path:inset(0 0 0 0 round 12px)}}
+@keyframes worksRise{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
 /* 图片：载入前是一片暗色，载入后从磨砂里显影 */
 .works-card img{opacity:0}
 .works-card img.ready{opacity:.72}
@@ -9536,5 +9536,31 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   });
 })();
 </script>
+<style id="squircle-css">
+/* 圆角：不支持 corner-shape 的浏览器只加大普通圆弧 */
+#p-about .stat-box,#p-about .quote-box{border-radius:18px}
+#p-about .pill{border-radius:11px}
+#p-blog .blog-post{border-radius:20px}
+#p-works .works-card{border-radius:20px}
+#p-about .stat-box::after,#p-blog .blog-post::after{border-radius:inherit}
+/* 支持的浏览器：连续曲率圆角。同样数值看起来更方，所以半径给大一些 */
+@supports (corner-shape:squircle){
+  #p-about .stat-box,#p-about .quote-box{border-radius:32px;corner-shape:squircle}
+  #p-about .pill{border-radius:18px;corner-shape:squircle}
+  #p-blog .blog-post{border-radius:40px;corner-shape:squircle}
+  #p-works .works-card{border-radius:36px;corner-shape:squircle}
+  #p-about .stat-box::after,#p-blog .blog-post::after{corner-shape:inherit}
+}
+</style>
+<style id="about-edge-css">
+/* 弯角处的 1px 半透明描边在 100% 缩放下会发厚：默认去掉描边，改用底色区分 */
+#p-about .stat-box,#p-about .quote-box,#p-about .pill{border-color:transparent;background:#1d1c1a;box-shadow:none;transition:background .25s,border-color .25s,transform .6s cubic-bezier(.34,1.2,.64,1)}
+#p-about .stat-box{will-change:auto;transform-style:flat}
+@media (hover:hover){#p-about .stat-box:hover{background:#242320}}
+#p-about .stat-box:active{border-color:var(--gold)}
+/* 引言左侧金线改成一段直线，不再跟着圆角弯过去 */
+#p-about .quote-box{position:relative}
+#p-about .quote-box::before{content:'';position:absolute;left:0;top:28px;bottom:28px;width:2px;background:var(--gold)}
+</style>
 </body>
 </html>
