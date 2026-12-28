@@ -1172,8 +1172,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 
 .blog-list{display:flex;flex-direction:column;gap:20px}
 /* 帖子可点击；隐藏系统原生光标，统一使用页面自带的自定义光标（触屏设备由全局规则保持 auto） */
-.blog-post-clickable,
-.blog-post-clickable .blog-comments{cursor:none}
+.blog-post-clickable{cursor:none}
 .blog-post-clickable:focus-visible{outline:1px solid rgba(196,154,82,.5);outline-offset:2px}
 .blog-post{
   background:var(--card2);
@@ -3343,7 +3342,7 @@ if(isTouch){
   function curKick(){ if(!curRun){ curRun=true; requestAnimationFrame(curTick); } }
   document.addEventListener('mouseover',function(e){
     var t=e.target.closest('a,button,.gi,.gi1,.sb-link,.stat-box,.blog-expand-btn,.blog-post-clickable,.art-next');
-    if(t && t.classList.contains('blog-post-clickable') && e.target.closest('.blog-comments,input,textarea')) t=null;
+    if(t && t.classList.contains('blog-post-clickable') && e.target.closest('input,textarea')) t=null;
     if(t){
       cur.style.transform='translate(-50%,-50%) scale(1.5)';
       curR.style.transform='translate(-50%,-50%) scale(1.55)';
@@ -3352,7 +3351,7 @@ if(isTouch){
   });
   document.addEventListener('mouseout',function(e){
     var t=e.target.closest('a,button,.gi,.gi1,.sb-link,.stat-box,.blog-expand-btn,.blog-post-clickable,.art-next');
-    if(t && t.classList.contains('blog-post-clickable') && e.target.closest('.blog-comments,input,textarea')) t=null;
+    if(t && t.classList.contains('blog-post-clickable') && e.target.closest('input,textarea')) t=null;
     if(t){
       cur.style.transform='translate(-50%,-50%) scale(1)';
       curR.style.transform='translate(-50%,-50%) scale(1)';
@@ -6688,7 +6687,7 @@ function doCopy(btn){
       el.setAttribute('tabindex', '0');
       el.setAttribute('role', 'link');
       el.classList.add('blog-post-clickable');
-      var NO_OPEN = '.blog-comments, .blog-expand-btn, video, a, button, input, textarea, select, label';
+      var NO_OPEN = '.blog-expand-btn, video, a, button, input, textarea, select, label';
       el.addEventListener('click', function(e){
         if(e.target.closest(NO_OPEN)) return;
         var sel = window.getSelection && window.getSelection();
