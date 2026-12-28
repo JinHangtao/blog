@@ -2124,6 +2124,10 @@ button, a, input, label, [onclick], video {
 #artCommentRow input:focus{ background:rgba(255,255,255,.095) !important; }
 #artCommentRow button{ background:rgba(196,154,82,.16) !important; }
 #artCommentRow button:focus-visible{ outline:1px solid var(--gold); outline-offset:2px; }
+.art-comment-row.docked{
+  opacity:1;
+  transform:translateY(0);
+}
 /* CSS 级硬保险：留言框真正"可点击"必须同时满足 #articleOverlay 处于 art-on（文章打开中）。
    不管 JS 那边的 dock/undock 逻辑将来有没有新 bug、有没有漏掉某个触发点，
    只要文章已经关闭，这条规则本身就保证它绝不会再挡住下面元素的点击。 */
