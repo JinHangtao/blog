@@ -2105,41 +2105,25 @@ button, a, input, label, [onclick], video {
   position:absolute;
   left:0; right:0; bottom:0;
   margin:0;
-  padding:28px var(--pad) 18px;
-  background:linear-gradient(180deg,rgba(38,35,30,.98),rgba(22,21,19,.98) 70%);
+  padding:18px var(--pad);
+  background:rgba(34,32,29,.94);
   -webkit-backdrop-filter:blur(20px) saturate(1.4);
   backdrop-filter:blur(20px) saturate(1.4);
-  border-top:1px solid rgba(196,154,82,.28);
+  border:0;
   border-radius:28px 28px var(--r) var(--r);  /* 抽屉式圆弧顶部 */
-  box-shadow:0 -14px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+  box-shadow:none;
   z-index:50;
   opacity:0;
   transform:translateY(100%);
-  transition:opacity .32s ease, transform .32s cubic-bezier(.22,1.2,.36,1);  /* 轻微回弹 */
+  transition:opacity .32s ease, transform .32s cubic-bezier(.22,1,.36,1);
   pointer-events:none;
 }
-/* 抽屉顶部的小把手 */
-.art-comment-row::before{
-  content:"";
-  position:absolute;
-  top:10px; left:50%;
-  width:40px; height:4px;
-  margin-left:-20px;
-  border-radius:4px;
-  background:rgba(196,154,82,.45);
-}
-/* 回弹时底部不露缝 */
-.art-comment-row::after{
-  content:"";
-  position:absolute;
-  top:100%; left:0; right:0;
-  height:20px;
-  background:rgb(22,21,19);
-}
-.art-comment-row.docked{
-  opacity:1;
-  transform:translateY(0);
-}
+/* 输入框和按钮：无描边，仅用浅色底区分 */
+#artCommentRow input, #artCommentRow button{ border:0 !important; box-shadow:none !important; }
+#artCommentRow input{ background:rgba(255,255,255,.055) !important; }
+#artCommentRow input:focus{ background:rgba(255,255,255,.095) !important; }
+#artCommentRow button{ background:rgba(196,154,82,.16) !important; }
+#artCommentRow button:focus-visible{ outline:1px solid var(--gold); outline-offset:2px; }
 /* CSS 级硬保险：留言框真正"可点击"必须同时满足 #articleOverlay 处于 art-on（文章打开中）。
    不管 JS 那边的 dock/undock 逻辑将来有没有新 bug、有没有漏掉某个触发点，
    只要文章已经关闭，这条规则本身就保证它绝不会再挡住下面元素的点击。 */
@@ -2148,7 +2132,7 @@ button, a, input, label, [onclick], video {
 }
 
 @media(max-width:768px){
-  .art-comment-row{ padding:26px 16px calc(14px + env(safe-area-inset-bottom,0px)); border-radius:24px 24px 0 0; }
+  .art-comment-row{ padding:16px 16px calc(14px + env(safe-area-inset-bottom,0px)); border-radius:24px 24px 0 0; }
 }
 
 /* ── 列表页 Read Full 按钮 ── */
