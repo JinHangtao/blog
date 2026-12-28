@@ -9588,5 +9588,20 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   });
 })();
 </script>
+<style id="round-bars-css">
+/* 电脑端 / 横屏：两个顶栏四角都用外框同款圆角，不加亮边线 */
+@media (min-width:769px){
+  .main .topbar{border-radius:var(--r);border-bottom-color:transparent !important}
+  .main:has(.works-subbar.open) .topbar{border-radius:var(--r) var(--r) 0 0}
+  .works-subbar{border-radius:0 0 var(--r) var(--r)}
+  .works-subbar .works-subin{border-bottom:0}
+  #articleOverlay #artTopbar{
+    border-bottom:0;
+    border-radius:var(--r);
+    background:rgba(22,21,19,0.96);
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+}
+</style>
 </body>
 </html>
