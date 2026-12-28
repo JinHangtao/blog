@@ -2782,15 +2782,6 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
       <p class="quote-txt">"keeping a record of the beginning of me."</p>
       <span class="quote-cite">— Jin Hangtao · 金航滔 · Aged 13–18</span>
     </div>
-    <div class="pill-row ph-reveal">
-      <span class="pill">Graphite</span>
-      <span class="pill">Charcoal</span>
-      <span class="pill">Oil on Canvas</span>
-      <span class="pill">3D Modeling</span>
-      <span class="pill">Photography</span>
-      <span class="pill">ComfyUI</span>
-      <span class="pill">Stable Diffusion</span>
-    </div>
   </div>
 
   <!-- ── GALLERY (Fine Art + Studies merged) ── -->
@@ -3273,31 +3264,6 @@ Digital Video, Accademia di Belle Arti di Roma.</p>
 </div>
 
 <script>
-// ── Stat-box magnetic tilt (desktop only) ──
-(function(){
-  if(('ontouchstart' in window)||navigator.maxTouchPoints>0) return;
-  var MAX = 6; // max degrees
-
-  document.querySelectorAll('.stat-box').forEach(function(box){
-    box.addEventListener('mousemove', function(e){
-      var rect = box.getBoundingClientRect();
-      // normalised -1 → +1 from center
-      var nx = ((e.clientX - rect.left) / rect.width  - 0.5) * 2;
-      var ny = ((e.clientY - rect.top)  / rect.height - 0.5) * 2;
-      var rx =  ny * MAX; // tilt around X axis (vertical mouse = rotateX)
-      var ry = -nx * MAX; // tilt around Y axis (horizontal mouse = rotateY), inverted feels natural
-      box.style.transition = 'border-color .4s cubic-bezier(.4,0,.2,1), transform .08s linear';
-      box.style.transform = 'rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg) scale(1.02)';
-    });
-
-    box.addEventListener('mouseleave', function(){
-      // spring back with slow elastic curve
-      box.style.transition = 'border-color .4s cubic-bezier(.4,0,.2,1), transform .6s cubic-bezier(.34,1.2,.64,1)';
-      box.style.transform = '';
-    });
-  });
-})();
-
 // ── Page entrance sequence ──
 (function(){
   var isTouch = ('ontouchstart' in window) && navigator.maxTouchPoints > 0;
@@ -9556,11 +9522,28 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 /* 弯角处的 1px 半透明描边在 100% 缩放下会发厚：默认去掉描边，改用底色区分 */
 #p-about .stat-box,#p-about .quote-box,#p-about .pill{border-color:transparent;background:#1d1c1a;box-shadow:none;transition:background .25s,border-color .25s,transform .6s cubic-bezier(.34,1.2,.64,1)}
 #p-about .stat-box{will-change:auto;transform-style:flat}
-@media (hover:hover){#p-about .stat-box:hover{background:#242320}}
+
 #p-about .stat-box:active{border-color:var(--gold)}
 /* 引言左侧金线改成一段直线，不再跟着圆角弯过去 */
 #p-about .quote-box{position:relative}
 #p-about .quote-box::before{content:'';position:absolute;left:0;top:28px;bottom:28px;width:2px;background:var(--gold)}
+</style>
+<style id="about-frost-css">
+#p-about .stat-box,#p-about .quote-box,#p-about .pill{
+  border-color:transparent;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E"),rgba(255,236,205,.012);
+}
+#p-about .stat-sub{color:#a39d93}
+#p-about .stat-box,#p-about .stat-box:hover,#p-about .stat-box:active{transform:none}
+#p-about .stat-box{transition:background-color .8s ease;-webkit-tap-highlight-color:transparent}
+#p-about .stat-title,#p-about .stat-sub{transform-origin:left center;transition:transform .8s ease;will-change:transform}
+@media (hover:hover){
+  #p-about .stat-box:hover .stat-title,#p-about .stat-box:hover .stat-sub{transform:scale(1.04)}
+}
+#p-about .stat-box::after{transition:opacity .8s ease}
+@media (hover:hover){
+  #p-about .stat-box:hover{background-color:rgba(255,236,205,.035)}
+}
 </style>
 </body>
 </html>
