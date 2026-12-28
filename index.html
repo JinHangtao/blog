@@ -9555,10 +9555,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 </style>
 <style id="works-smooth-hover">
 /* 放大和变亮共用一个开关 .lit，节奏一致；入场动画结束后才开启 */
-#p-works .works-card img{scale:1;transition:scale .4s cubic-bezier(.25,.8,.25,1),opacity .4s ease}
+#p-works .works-card img{scale:1;translate:0 0;transition:scale .4s cubic-bezier(.25,.8,.25,1),translate .3s ease-out,opacity .4s ease}
 #p-works .works-card:hover img{transform:none}
 #p-works .works-card:hover img.ready{opacity:.72}
-#p-works .works-card.lit img{scale:1.05;transition:scale .55s cubic-bezier(.34,1.8,.64,1),opacity .4s ease}
+#p-works .works-card.lit img{scale:1.05;translate:var(--mx,0) var(--my,0);transition:scale .55s cubic-bezier(.34,1.8,.64,1),translate .5s cubic-bezier(.22,.8,.3,1),opacity .4s ease}
 #p-works .works-card.lit img.ready{opacity:1}
 </style>
 <script>
@@ -9574,6 +9574,14 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
       });});
     },function(){});
   });
+  /* 图片内容随鼠标轻微移动，幅度最多 1.6%，卡片本身不动 */
+  document.addEventListener('mousemove',function(e){
+    var c=e.target.closest&&e.target.closest('#p-works .works-card');
+    if(!c||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    var r=c.getBoundingClientRect();
+    c.style.setProperty('--mx',(((e.clientX-r.left)/r.width-.5)*-3.2).toFixed(2)+'%');
+    c.style.setProperty('--my',(((e.clientY-r.top)/r.height-.5)*-3.2).toFixed(2)+'%');
+  },{passive:true});
   document.addEventListener('mouseout',function(e){
     var c=e.target.closest&&e.target.closest('#p-works .works-card');
     if(c&&!c.contains(e.relatedTarget)) c.classList.remove('lit');
