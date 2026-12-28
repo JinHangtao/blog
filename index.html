@@ -2467,6 +2467,12 @@ html,body{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;-
 }
 .art-send-btn.sent{border:0 !important;transform:none !important;background-color:var(--g-gold-fill-h) !important}
 
+/* ── 评论输入框：圆角跟发送按钮一致（带内联样式，需 !important）── */
+.comment-row input{
+  border-radius:999px !important;
+  padding-left:18px !important;padding-right:18px !important;
+}
+
 /* ── 文章顶栏分享图标 ── */
 .art-share-icon{
   width:34px;height:34px;border-radius:50%;border-color:transparent;
