@@ -9603,5 +9603,18 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   }
 }
 </style>
+<style id="media-squircle-css">
+/* Sound / Video:方块圆角跟 Blog 卡片一致，内部封面/视频略小一档 */
+#p-sound .blog-post,#p-video .blog-post{border-radius:20px}
+#p-sound .blog-post::after,#p-video .blog-post::after{border-radius:inherit}
+#p-sound .player-cover,#p-video .blog-post>div[style*="padding-bottom"]{border-radius:14px !important}
+#p-video .blog-body-collapse-fade{border-radius:0 0 20px 20px}
+@supports (corner-shape:squircle){
+  #p-sound .blog-post,#p-video .blog-post{border-radius:40px;corner-shape:squircle}
+  #p-sound .blog-post::after,#p-video .blog-post::after{corner-shape:inherit}
+  #p-sound .player-cover,#p-video .blog-post>div[style*="padding-bottom"]{border-radius:28px !important;corner-shape:squircle}
+  #p-video .blog-body-collapse-fade{border-radius:0 0 40px 40px;corner-shape:squircle}
+}
+</style>
 </body>
 </html>
