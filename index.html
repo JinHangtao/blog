@@ -2105,18 +2105,36 @@ button, a, input, label, [onclick], video {
   position:absolute;
   left:0; right:0; bottom:0;
   margin:0;
-  padding:14px var(--pad);
-  background:rgba(22,21,19,0.96);
+  padding:28px var(--pad) 18px;
+  background:linear-gradient(180deg,rgba(38,35,30,.98),rgba(22,21,19,.98) 70%);
   -webkit-backdrop-filter:blur(20px) saturate(1.4);
   backdrop-filter:blur(20px) saturate(1.4);
-  border-top:1px solid var(--line2);
-  border-radius:0 0 var(--r) var(--r);
-  box-shadow:0 -8px 24px rgba(0,0,0,.35);
+  border-top:1px solid rgba(196,154,82,.28);
+  border-radius:28px 28px var(--r) var(--r);  /* 抽屉式圆弧顶部 */
+  box-shadow:0 -14px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
   z-index:50;
   opacity:0;
   transform:translateY(100%);
-  transition:opacity .32s ease, transform .32s ease;
+  transition:opacity .32s ease, transform .32s cubic-bezier(.22,1.2,.36,1);  /* 轻微回弹 */
   pointer-events:none;
+}
+/* 抽屉顶部的小把手 */
+.art-comment-row::before{
+  content:"";
+  position:absolute;
+  top:10px; left:50%;
+  width:40px; height:4px;
+  margin-left:-20px;
+  border-radius:4px;
+  background:rgba(196,154,82,.45);
+}
+/* 回弹时底部不露缝 */
+.art-comment-row::after{
+  content:"";
+  position:absolute;
+  top:100%; left:0; right:0;
+  height:20px;
+  background:rgb(22,21,19);
 }
 .art-comment-row.docked{
   opacity:1;
@@ -2130,7 +2148,7 @@ button, a, input, label, [onclick], video {
 }
 
 @media(max-width:768px){
-  .art-comment-row{ padding:12px 16px; border-radius:0; }
+  .art-comment-row{ padding:26px 16px calc(14px + env(safe-area-inset-bottom,0px)); border-radius:24px 24px 0 0; }
 }
 
 /* ── 列表页 Read Full 按钮 ── */
