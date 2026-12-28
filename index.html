@@ -851,6 +851,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   transition:opacity .28s cubic-bezier(.4,0,.2,1), transform .28s cubic-bezier(.0,0,.2,1);
   transform:translateY(0);
 }
+#p-about.on{will-change:transform;} /* keep one render layer: no text re-raster when the fade ends */
 .panel.on{
   display:block;
   opacity:1;
@@ -3450,14 +3451,16 @@ if(isTouch){
     titles.forEach(function(t){
       var rect = t.getBoundingClientRect();
       var dist = rect.top - topbarH;
+      // zone never exceeds the title's resting distance, so scale is exactly 1 when not scrolled
+      var zone = Math.min(ZONE, Math.max(dist + mainEl.scrollTop, 1));
 
       var ratio;
-      if(dist >= ZONE){
+      if(dist >= zone){
         ratio = 1;
       } else if(dist <= 0){
         ratio = 0;
       } else {
-        var p = dist / ZONE;
+        var p = dist / zone;
         ratio = p * p * (3 - 2 * p);
       }
 
