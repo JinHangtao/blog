@@ -379,6 +379,10 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:8000;o
 
 /* ── stars background ── */
 #starsBg{position:fixed;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);pointer-events:none;z-index:0;}
+/* 手机/触屏：星空固定按“地址栏收起后”的最大高度铺，地址栏收放时不再跟着拉伸 */
+@supports (height:100lvh){
+  @media (max-width:768px),(pointer:coarse){ #starsBg{height:calc(100lvh + 40px);} }
+}
 
 
 .shell{display:flex;min-height:100vh;padding:var(--gap);gap:var(--gap)}
@@ -5828,7 +5832,9 @@ function triggerStmtPoem(){
   var W,H;
   var _dirty=true, planetCv=null, ringCv=null, ringHalf=0, pgeo=null;
   function resize(){
-    W=window.innerWidth;H=window.innerHeight;
+    var w=window.innerWidth, h=c.clientHeight>40?c.clientHeight-40:window.innerHeight;
+    if(w===W && h===H) return;   /* 尺寸没变（只是地址栏收放）就不重排星空 */
+    W=w;H=h;
     var dpr=Math.min(window.devicePixelRatio||1,2);   // 按屏幕像素绘制，细星不发糊
     c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
