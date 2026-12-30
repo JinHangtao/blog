@@ -3481,7 +3481,7 @@ if(isTouch){
   var topbarH   = 49;
 
   var styleEl = document.createElement('style');
-  styleEl.textContent = '.ph-t{transform-origin:left top;will-change:transform,opacity;transform:scale(1);}';
+  styleEl.textContent = '.ph-t{transform-origin:left top;will-change:transform,opacity;transform:scale(1);}.ph-word,.ph-n,.ph-sub{will-change:transform,opacity,filter;backface-visibility:hidden;}';
   document.head.appendChild(styleEl);
 
   function update(){
