@@ -324,7 +324,7 @@
 :root {
   --bg:      #0d0c0b;
   --side:    rgba(17,16,15,0.90);
-  --card:    rgba(22,21,19,0.82);
+  --card:    rgba(22,21,19,0.70);
   --card2:   rgba(28,26,24,0.78);
   --line:    #262320;
   --line2:   #302d29;
@@ -669,14 +669,13 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 
 .sb-info{padding:4px 16px}
 .sb-row{
-  display:flex;align-items:flex-start;gap:11px;
-  padding:11px 0;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:11px;
+  padding:11px 0;
 }
-.sb-row:last-child{border-bottom:none}
 .sb-ico{
   width:1.75rem;height:1.75rem;background:var(--card2);border:1px solid var(--line2);
   border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
-  font-size:.7rem;color:var(--gold);
+  font-size:.7rem;line-height:1;color:var(--gold);
 }
 .sb-label{
   font-family:'Jost',sans-serif;font-weight:400;
@@ -1739,7 +1738,7 @@ button, a, input, label, [onclick], video {
     right:var(--gap);
     border-radius:var(--r);
     border:1px solid var(--line2);
-    --art-rgb:22,21,19; --art-a:.82; --art-blur-px:32px; --art-sat:1.5;
+    --art-rgb:22,21,19; --art-a:.70; --art-blur-px:32px; --art-sat:1.5;
     overflow:hidden;
   }
 }
@@ -5847,20 +5846,22 @@ function triggerStmtPoem(){
   // 三層星星：遠(小暗) / 中 / 近(大亮有光暈)
   var stars=[];
   [
-    {n:280, rMin:0.15,rMax:0.38, aMin:0.06,aMax:0.14, sp:0.0015, driftScale:0.00004},
-    {n:160, rMin:0.38,rMax:0.80, aMin:0.14,aMax:0.30, sp:0.0035, driftScale:0.00007},
-    {n:45, rMin:0.80,rMax:1.60, aMin:0.30,aMax:0.55, sp:0.006,  driftScale:0.00012},
+    {n:460, rMin:0.10,rMax:0.42, aMin:0.06,aMax:0.18, sp:0.0015, driftScale:0.000018},
+    {n:240, rMin:0.22,rMax:0.80, aMin:0.12,aMax:0.32, sp:0.0035, driftScale:0.000032},
+    {n:55,  rMin:0.50,rMax:1.70, aMin:0.28,aMax:0.60, sp:0.006,  driftScale:0.000055},
   ].forEach(function(cfg){
     for(var i=0;i<cfg.n;i++){
+      // 冪次分佈：細小的佔多數，少數明顯較大
+      var sr=cfg.rMin+Math.pow(Math.random(),2.5)*(cfg.rMax-cfg.rMin);
       stars.push({
         x:Math.random(), y:Math.random(),
-        r:cfg.rMin+Math.random()*(cfg.rMax-cfg.rMin),
+        r:sr,
         base:cfg.aMin+Math.random()*(cfg.aMax-cfg.aMin),
         sp:cfg.sp*(0.6+Math.random()*0.8),
         ph:Math.random()*Math.PI*2,
         dx:(Math.random()-0.5)*cfg.driftScale,
         dy:(Math.random()-0.5)*cfg.driftScale*0.5,
-        big: cfg.rMin>=0.80,
+        big: sr>=1.0,
       });
     }
   });
@@ -5899,9 +5900,9 @@ function triggerStmtPoem(){
         size:cfg.sMin+Math.random()*(cfg.sMax-cfg.sMin),
         alpha:cfg.aMin+Math.random()*(cfg.aMax-cfg.aMin),
         rot:Math.random()*Math.PI*2,
-        rotSpeed:(Math.random()-0.5)*0.002,
-        dx:(Math.random()-0.5)*0.00006,
-        dy:(Math.random()-0.5)*0.00004,
+        rotSpeed:(Math.random()-0.5)*0.001,
+        dx:(Math.random()-0.5)*0.00003,
+        dy:(Math.random()-0.5)*0.00002,
         pts:pts, col:col,
       });
     }
