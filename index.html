@@ -8933,7 +8933,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
   var bar=document.querySelector('.topbar'), ind=document.getElementById('tabIndicator');
   if(!bar||!ind) return;
   var HOLD=260, MOVE_SLOP=10, ACT_SLOP=6, EDGE=46, SC=0.08, IW=100;
-  var K=420, ZETA=0.78, C=2*ZETA*Math.sqrt(K), H=1/240, M=0.6;
+  var K=196, ZETA=1, C=2*ZETA*Math.sqrt(K), H=1/240, M=0.6;
   var GOLD_IMG='linear-gradient(to right, var(--gold) 33.33%, var(--fg-d) 66.67%)';
   var S=null, suppressUntil=0;
 
@@ -8999,10 +8999,9 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
       if(S.cx<r.left+EDGE) v=-Math.pow((r.left+EDGE-S.cx)/EDGE,2)*16;
       else if(S.cx>r.right-EDGE) v=Math.pow((S.cx-(r.right-EDGE))/EDGE,2)*16;
       if(v && fresh){ S.sl+=v; bar.scrollLeft=S.sl; S.sl=bar.scrollLeft; }
-      var fx=S.cx-r.left+S.sl; S.fx=fx;
+      var fx=S.cx-S.grab-r.left-bar.clientLeft+S.sl; S.fx=fx;
       var ni=nearest(c,fx); if(ni!==S.near){ if(S.near!=null) vib(4); S.near=ni; }
-      var sg0=seg(c,fx); target=c[sg0.k]+warp(sg0.u)*(c[sg0.k+1]-c[sg0.k]);
-      if(fx<=c[0]) target=c[0]; else if(fx>=c[n-1]) target=c[n-1];
+      target=Math.max(c[0],Math.min(fx,c[n-1]));
     } else {
       target=c[list.indexOf(S.target)];
     }
@@ -9054,7 +9053,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     if(S.phase==='armed'){ finalize(); return; }
     if(S.phase!=='drag') return;
     var list=S.list, c=S.g.c;
-    var t=list[nearest(c,(S.fx!=null?S.fx:S.pos)+S.vel*0.06)];   /* 带一点惯性：轻甩可以多滑一格 */
+    var t=list[nearest(c,S.fx!=null?S.fx:S.pos)];                       /* 松手在哪就选哪个 */
     S.phase='settle'; S.target=t; suppressUntil=Date.now()+450;
     var id=idOf(t);
     if(t!==S.orig && id && typeof show==='function'){
@@ -9082,7 +9081,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     if(e.target.closest&&e.target.closest('.lang-btn')) return;
     var t=e.target.closest&&e.target.closest('.tab'); if(!t) return;
     if(S) finalize();
-    S={phase:'armed',mouse:mouse,pid:e.pointerId,cx:e.clientX,x0:e.clientX,y0:e.clientY,tab:t,activeStart:t.classList.contains('on'),timer:0,raf:0};
+    S={phase:'armed',mouse:mouse,pid:e.pointerId,cx:e.clientX,x0:e.clientX,y0:e.clientY,tab:t,grab:e.clientX-(t.getBoundingClientRect().left+t.getBoundingClientRect().right)/2+(parseFloat(getComputedStyle(t).letterSpacing)||0)/2,activeStart:t.classList.contains('on'),timer:0,raf:0};
     if(!mouse) S.timer=setTimeout(begin,HOLD);
   },{passive:true});
 
@@ -9716,10 +9715,19 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     });
   }
   function heal(){panel.style.clipPath='';notch.removeAttribute('d');bar.style.removeProperty('overflow');tabs.forEach(function(t){t.style.translate='';});}
-  var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,glide=false,tap=false,dx=0,k=0,vk=0,fade=false;
+  var FOLLOW=14;                                     /* 跟手快慢：越小越慢越柔，越大越贴手 */
+  var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,sl0=0,glide=false,tap=false,dx=0,k=0,vk=0,fade=false;
   var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   var PULL=window.matchMedia('(max-width:768px), (hover:none) and (pointer:coarse)').matches?60:90; /* 标题最多能往下拉多深 */
-  function goal(){if(held&&!bar.classList.contains('tab-scrubbing'))return held.offsetLeft+held.offsetWidth/2-(parseFloat(getComputedStyle(held).letterSpacing)||0)/2;var r=ind.getBoundingClientRect(),b=bar.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;}
+  function goal(){
+    var b=bar.getBoundingClientRect();
+    if(held){                                          /* 按住时只跟手指：按下的标题中心 + 手指位移 */
+      var list=bar.querySelectorAll('.tab');
+      function mid_(t){return t.offsetLeft+t.offsetWidth/2-(parseFloat(getComputedStyle(t).letterSpacing)||0)/2;}
+      return Math.max(mid_(list[0]),Math.min(mid_(held)+dx+bar.scrollLeft-sl0,mid_(list[list.length-1])));
+    }
+    var r=ind.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;
+  }
   function tick(now){
     var dt=Math.min((now-last)/1000,.04);last=now;
     var t=goal(); if(t===null){raf=0;return;}
@@ -9727,17 +9735,18 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(x===null){x=t;}
     var scrub=bar.classList.contains('tab-scrubbing'); if(scrub)glide=true;
     if(tap||(!glide&&Math.abs(t-x)>2)){x=t;vx=0;h=0;vh=15;tap=false;}   /* 点击：原地直接弹出 */
-    if(!glide||calm){x=t;vx=0;}
+    if(calm||(!glide&&!held)){x=t;vx=0;}
     for(var n=Math.ceil(dt/.004),s=dt/n;n>0;n--){
-      if(glide&&!calm){vx+=(220*(t-x)-28*vx)*s; x+=vx*s;}              /* 只有拖动才带横向惯性 */
+      if(!calm&&(held||glide)){vx+=(FOLLOW*FOLLOW*(t-x)-2*FOLLOW*vx)*s; x+=vx*s;}  /* 临界阻尼：柔和跟手，不过冲 */
       var want=held?1+Math.min(pull,PULL)/36:(scrub?Math.min(.6+Math.abs(vx)/500,1):0); /* 按住保持，下拉变大 */
       if(!fade){vh+=((held?210:75)*(want-h)-(held?21:15.5)*vh)*s; h+=vh*s;}
-      var lean=held&&!scrub?Math.max(-22,Math.min(dx*.35,22)):Math.max(-14,Math.min(-vx/28,14)); /* 左右倾斜 */
-      if(!fade){vk+=(130*(lean-k)-19*vk)*s; k+=vk*s;}
+      var lean=calm?0:Math.max(-9,Math.min(-vx/36,9));   /* 只由速度决定：尖端落在运动方向后面，停下即回正 */
+      if(!fade){vk+=(120*(lean-k)-14*vk)*s; k+=vk*s;}    /* 略欠阻尼：停下时像水一样轻晃一下 */
     }
     if(calm){h=held?1:0;k=0;}
     var d=Math.max(0,Math.min(h,1))*13+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,PULL)*.14;
-    var L=30+w+Math.max(-k,0)*.9, R=30+w+Math.max(k,0)*.9, m=32+k;  /* 朝哪边偏，哪边的肩就舒展得更长 */
+    d-=Math.min(Math.abs(vx)/600,1)*Math.min(d*.18,2.5);  /* 拉长时稍微变薄，像水量不变 */
+    var L=30+w+Math.max(-k,0)*2.2-Math.max(k,0)*.5, R=30+w+Math.max(k,0)*2.2-Math.max(-k,0)*.5, m=32+k;  /* 后侧拖长、前侧收紧 */
     var c='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'S'+(32+R*.5)+' .5 '+(32+R)+' .5';
     st.setAttribute('d',c);
     carve(x,L,R,m,d);
@@ -9752,11 +9761,11 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   new MutationObserver(function(){fade=false;wake();}).observe(ind,{attributes:true,attributeFilter:['style']});
   bar.addEventListener('pointerdown',function(e){
     var el=e.target.closest('.tab'); if(!el||e.button>0)return;
-    held=el;x0=e.clientX;y0=e.clientY;pull=0;dx=0;glide=false;tap=true;fade=false;wake();
+    held=el;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;dx=0;glide=false;tap=true;fade=false;wake();
   },true);
   window.addEventListener('pointermove',function(e){
     if(!held)return; pull=Math.max(0,e.clientY-y0); dx=e.clientX-x0;
-    if(Math.abs(dx)>8&&bar.classList.contains('tab-scrubbing'))glide=true;
+    if(Math.abs(dx)>2)glide=true;   /* 松手后平滑归位，不瞬移 */
     wake();
   },true);
   function release(e){
