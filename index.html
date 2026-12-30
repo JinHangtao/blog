@@ -9761,5 +9761,14 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   window.addEventListener('resize',wake); wake();
 })();
 </script>
+<style id="mobile-info-cards">
+@media (max-width:768px){
+  /* 顶部资料格：底色质感同 Fine Art 卡片，圆角加大 */
+  .mob-info-item{border-color:transparent;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E"),rgba(255,236,205,.012);border-radius:16px}
+  .mob-info-item::before{display:none}
+  @supports (corner-shape:squircle){.mob-info-item{border-radius:26px;corner-shape:squircle}}
+}
+</style>
 </body>
 </html>
