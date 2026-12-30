@@ -9702,14 +9702,14 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     tabs.forEach(function(t){
       var c=t.offsetLeft+t.offsetWidth/2, u=Math.min(Math.abs(c-(x-32+m))/(t.offsetWidth/2+24),1);
       var q=Math.pow(Math.cos(u*Math.PI/2),2), y=Math.max(0,d-4)*q*.8, sx=m-32;
-      sx=sx*q*.08*Math.min(Math.max(d-.5,0)/11,1);   /* 最多约 2px */
+      sx=sx*q*.08*Math.min(Math.max(d-.5,0)/13,1);   /* 最多约 2px */
       t.style.translate=(y>.1||Math.abs(sx)>.1)?sx.toFixed(2)+'px '+y.toFixed(2)+'px':'';
     });
   }
   function heal(){panel.style.clipPath='';notch.removeAttribute('d');bar.style.removeProperty('overflow');tabs.forEach(function(t){t.style.translate='';});}
   var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,glide=false,tap=false,dx=0,k=0,vk=0,fade=false;
   var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var PULL=window.matchMedia('(max-width:768px), (hover:none) and (pointer:coarse)').matches?70:90; /* 标题最多能往下拉多深 */
+  var PULL=window.matchMedia('(max-width:768px), (hover:none) and (pointer:coarse)').matches?60:90; /* 标题最多能往下拉多深 */
   function goal(){if(held&&!bar.classList.contains('tab-scrubbing'))return held.offsetLeft+held.offsetWidth/2-(parseFloat(getComputedStyle(held).letterSpacing)||0)/2;var r=ind.getBoundingClientRect(),b=bar.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;}
   function tick(now){
     var dt=Math.min((now-last)/1000,.04);last=now;
@@ -9722,12 +9722,12 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     for(var n=Math.ceil(dt/.004),s=dt/n;n>0;n--){
       if(glide&&!calm){vx+=(220*(t-x)-28*vx)*s; x+=vx*s;}              /* 只有拖动才带横向惯性 */
       var want=held?1+Math.min(pull,PULL)/36:(scrub?Math.min(.6+Math.abs(vx)/500,1):0); /* 按住保持，下拉变大 */
-      if(!fade){vh+=((held?210:100)*(want-h)-(held?21:18)*vh)*s; h+=vh*s;}
+      if(!fade){vh+=((held?210:75)*(want-h)-(held?21:15.5)*vh)*s; h+=vh*s;}
       var lean=held&&!scrub?Math.max(-22,Math.min(dx*.35,22)):Math.max(-14,Math.min(-vx/28,14)); /* 左右倾斜 */
       if(!fade){vk+=(130*(lean-k)-19*vk)*s; k+=vk*s;}
     }
     if(calm){h=held?1:0;k=0;}
-    var d=Math.max(0,Math.min(h,1))*11+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,PULL)*.14;
+    var d=Math.max(0,Math.min(h,1))*13+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,PULL)*.14;
     var L=30+w+Math.max(-k,0)*.9, R=30+w+Math.max(k,0)*.9, m=32+k;  /* 朝哪边偏，哪边的肩就舒展得更长 */
     var c='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'S'+(32+R*.5)+' .5 '+(32+R)+' .5';
     st.setAttribute('d',c);
