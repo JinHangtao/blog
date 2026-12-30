@@ -819,7 +819,6 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .tab.on{
   background-position:0% 0;
   transform:translateZ(0) scale(1.08);
-  letter-spacing:.32em;
   filter:none;
 }
 
@@ -2550,7 +2549,6 @@ function rippleThen(e,el,id){
 <style id="zh-nav-size">
 /* 中文模式：导航栏（类型栏）字体放大。想再大/小，改下面的 rem 数值即可 */
 html[data-jh-lang="zh"] .tab{font-size:.85rem;letter-spacing:.14em}
-html[data-jh-lang="zh"] .tab.on{letter-spacing:.16em}
 html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
 @media(max-width:768px){
   html[data-jh-lang="zh"] .tab{font-size:.8rem;letter-spacing:.1em;padding:13px 14px}
@@ -3558,19 +3556,6 @@ function show(id,el){
     if(oc.indexOf("'"+id+"'")!==-1)a.classList.add('on');
   });
   if(el)el.classList.add('on');
-
-  // set sweep start position on new tab based on direction
-  var newTab = document.querySelector('.tab.on');
-  if(!keepWorks && newTab && oldTabLeft !== null){
-    var dir = newTab.offsetLeft >= oldTabLeft ? 'ltr' : 'rtl';
-    // freeze transition, jump to start position, then release
-    newTab.style.transition = 'none';
-    newTab.style.backgroundPosition = dir === 'ltr' ? '100% 0' : '-100% 0';
-    // force reflow so the jump registers
-    void newTab.offsetWidth;
-    newTab.style.transition = '';
-    newTab.style.backgroundPosition = '';
-  }
 
   if(!keepWorks) moveIndicator(el);
 
@@ -9376,7 +9361,6 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 /* 电脑端：顶栏和子栏目与 LANG 大小一致 */
 @media (min-width:769px) and (pointer:fine){
   .topbar .tab,.subtab,.topbar .subtab{font-size:.6rem;letter-spacing:.28em}
-  .topbar .tab.on{letter-spacing:.3em}
   html[data-jh-lang="zh"] .topbar .tab,html[data-jh-lang="zh"] .subtab,html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.14em}
 }
 /* About 和 Works 各分类页标题前不显示序号 */
@@ -9416,7 +9400,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 .topbar .works-subin::after{left:-2px}
 /* 电脑端：顶栏未选中项的 hover 亮法与 Works 子栏目一致（纯色过渡到 --parch，不叠滤镜） */
 @media (min-width:769px) and (hover:hover) and (pointer:fine){
-  .topbar .tab:not(.on){background:none;color:var(--fg-d);-webkit-text-fill-color:currentColor;filter:none;transition:color .25s,transform .28s cubic-bezier(.4,0,.2,1)}
+  .topbar .tab:not(.on){background:none;color:var(--fg-d);-webkit-text-fill-color:currentColor;filter:none;transition:color .5s cubic-bezier(.33,0,.2,1),transform .6s cubic-bezier(.22,1,.36,1)}
   .topbar .tab:not(.on):hover{color:var(--parch);-webkit-text-fill-color:currentColor;filter:none}
 }
 /* 横屏顶栏固定行高：中文字体默认行高更高，不固定会把整页往下顶 */
@@ -9431,7 +9415,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   .topbar .tab,.subtab,.topbar .subtab{line-height:12px}
 }
 /* 顶栏标题不再用 background-clip:text 上色（长按/切换时浏览器可能把整块背景画成方块），改为纯文字颜色 */
-.topbar .tab{background:none !important;-webkit-text-fill-color:currentColor !important;filter:none !important;will-change:auto;color:var(--fg-d);-webkit-tap-highlight-color:transparent;transition:color .25s,transform .28s cubic-bezier(.4,0,.2,1)}
+.topbar .tab{background:none !important;-webkit-text-fill-color:currentColor !important;filter:none !important;will-change:auto;color:var(--fg-d);-webkit-tap-highlight-color:transparent;transition:color .42s cubic-bezier(.33,0,.2,1),transform .6s cubic-bezier(.22,1,.36,1)}
 .topbar .tab.on{color:var(--gold)}
 /* 电脑端：语言入口与 Works 标题同色同号，间距和左侧三个 tab 一致（30px） */
 @media (min-width:769px){
@@ -9731,14 +9715,14 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(fade&&x!==null){t=x;vx=0;vh=0;vk=0;h*=Math.exp(-14*dt);k*=Math.exp(-14*dt);}   /* 取消：原地收平，不回弹 */
     if(x===null){x=t;}
     var scrub=bar.classList.contains('tab-scrubbing'); if(scrub)glide=true;
-    if(tap||(!glide&&Math.abs(t-x)>2)){x=t;vx=0;h=0;vh=11;tap=false;}   /* 点击：原地直接弹出 */
+    if(tap||(!glide&&Math.abs(t-x)>2)){x=t;vx=0;h=0;vh=15;tap=false;}   /* 点击：原地直接弹出 */
     if(!glide||calm){x=t;vx=0;}
     for(var n=Math.ceil(dt/.004),s=dt/n;n>0;n--){
-      if(glide&&!calm){vx+=(100*(t-x)-16*vx)*s; x+=vx*s;}              /* 只有拖动才带横向惯性 */
+      if(glide&&!calm){vx+=(220*(t-x)-28*vx)*s; x+=vx*s;}              /* 只有拖动才带横向惯性 */
       var want=held?1+Math.min(pull,90)/36:(scrub?Math.min(.6+Math.abs(vx)/500,1):0); /* 按住保持，下拉变大 */
-      if(!fade){vh+=(130*(want-h)-12*vh)*s; h+=vh*s;}
+      if(!fade){vh+=((held?210:100)*(want-h)-(held?21:18)*vh)*s; h+=vh*s;}
       var lean=held&&!scrub?Math.max(-22,Math.min(dx*.35,22)):Math.max(-14,Math.min(-vx/28,14)); /* 左右倾斜 */
-      if(!fade){vk+=(110*(lean-k)-13*vk)*s; k+=vk*s;}
+      if(!fade){vk+=(130*(lean-k)-19*vk)*s; k+=vk*s;}
     }
     if(calm){h=held?1:0;k=0;}
     var d=Math.max(0,Math.min(h,1))*11+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,90)*.14;
