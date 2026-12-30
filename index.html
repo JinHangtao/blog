@@ -8937,7 +8937,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
    每个 tab 的金色扫光 / 放大按金条位置连续渐变；松手后金条带回弹落位，此时才真正切换内容页。
    防抖要点：拖动过程中不改字距（不触发任何重排）、布局只测一次并缓存、固定步长弹簧（不受刷新率影响）、
    金条只用 transform（合成层，不触发布局）、只写入发生变化的 tab、磁吸用连续曲线（没有中点处的目标跳变）。
-   触发：触屏——按在当前高亮 tab 上横向拖，或长按约 0.26 秒再拖；鼠标——任意 tab 按住左键横向拖。 */
+   触发：按住任意 tab 横向拖（可先往下拉再横拖）；触屏长按约 0.26 秒也会进入拖动。 */
 (function(){
   var bar=document.querySelector('.topbar'), ind=document.getElementById('tabIndicator');
   if(!bar||!ind) return;
@@ -9095,22 +9095,19 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     if(!mouse) S.timer=setTimeout(begin,HOLD);
   },{passive:true});
 
-  bar.addEventListener('pointermove',function(e){
-    if(!S) return;
+  /* 监听 window：鼠标往下拉出标签栏后再横着拖，也要接得住 */
+  window.addEventListener('pointermove',function(e){
+    if(!S||e.pointerId!==S.pid) return;
     S.cx=e.clientX;
     if(S.phase!=='armed') return;
     var dx=Math.abs(e.clientX-S.x0), dy=Math.abs(e.clientY-S.y0);
-    if(S.mouse){
-      if(dx>ACT_SLOP && dx>=dy){ begin(); return; }
-      if(dy>24){ S=null; }
-      return;
-    }
-    if(S.activeStart && dx>ACT_SLOP && dx>dy){ clearTimeout(S.timer); begin(); return; }
-    if(dx>MOVE_SLOP||dy>MOVE_SLOP){ clearTimeout(S.timer); S=null; }
+    /* 往下偏不再取消手势（下拉水滴时本来就会往下走），横向移动够了就开始切换 */
+    if((dx>ACT_SLOP && dx>=dy) || dx>24){ clearTimeout(S.timer); begin(); }
   },{passive:true});
 
-  bar.addEventListener('pointerup',release,{passive:true});
-  bar.addEventListener('pointercancel',release,{passive:true});
+  function up(e){ if(S&&e.pointerId===S.pid) release(); }
+  window.addEventListener('pointerup',up,{passive:true});
+  window.addEventListener('pointercancel',up,{passive:true});
   bar.addEventListener('touchmove',function(e){ if(S&&S.phase==='drag'&&e.cancelable) e.preventDefault(); },{passive:false});
   document.addEventListener('selectstart',function(e){ if(S&&S.phase!=='armed') e.preventDefault(); });
   bar.addEventListener('dragstart',function(e){ if(S) e.preventDefault(); });
