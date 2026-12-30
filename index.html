@@ -9685,6 +9685,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   border-top:1px solid var(--line2);border-radius:inherit;pointer-events:none;
   -webkit-mask-image:linear-gradient(to right,#000 var(--g0,0px),transparent var(--g0,0px),transparent var(--g1,0px),#000 var(--g1,0px));
           mask-image:linear-gradient(to right,#000 var(--g0,0px),transparent var(--g0,0px),transparent var(--g1,0px),#000 var(--g1,0px))}
+/* 电脑端：顶边线和两侧边框同色，水滴线两端也跟着一致；移动端、平板触屏不变 */
+@media (min-width:769px) and (hover:hover) and (pointer:fine){
+  .topbar::before,#tabDrop{--line2:var(--edge)}
+}
 </style>
 <script>
 (function(){
@@ -9718,25 +9722,26 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     });
   }
   function heal(){panel.style.clipPath='';notch.removeAttribute('d');bar.style.removeProperty('overflow');tabs.forEach(function(t){t.style.translate='';});}
-  var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,glide=false,tap=false,dx=0,k=0,vk=0;
+  var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,glide=false,tap=false,dx=0,k=0,vk=0,fade=false;
   var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   function goal(){if(held&&!bar.classList.contains('tab-scrubbing'))return held.offsetLeft+held.offsetWidth/2-(parseFloat(getComputedStyle(held).letterSpacing)||0)/2;var r=ind.getBoundingClientRect(),b=bar.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;}
   function tick(now){
     var dt=Math.min((now-last)/1000,.04);last=now;
     var t=goal(); if(t===null){raf=0;return;}
+    if(fade&&x!==null){t=x;vx=0;vh=0;vk=0;h*=Math.exp(-14*dt);k*=Math.exp(-14*dt);}   /* 取消：原地收平，不回弹 */
     if(x===null){x=t;}
     var scrub=bar.classList.contains('tab-scrubbing'); if(scrub)glide=true;
-    if(tap||(!glide&&Math.abs(t-x)>2)){x=t;vx=0;h=0;vh=8;tap=false;}   /* 点击：原地直接弹出 */
+    if(tap||(!glide&&Math.abs(t-x)>2)){x=t;vx=0;h=0;vh=11;tap=false;}   /* 点击：原地直接弹出 */
     if(!glide||calm){x=t;vx=0;}
     for(var n=Math.ceil(dt/.004),s=dt/n;n>0;n--){
       if(glide&&!calm){vx+=(100*(t-x)-16*vx)*s; x+=vx*s;}              /* 只有拖动才带横向惯性 */
       var want=held?1+Math.min(pull,90)/36:(scrub?Math.min(.6+Math.abs(vx)/500,1):0); /* 按住保持，下拉变大 */
-      vh+=(130*(want-h)-12*vh)*s; h+=vh*s;
+      if(!fade){vh+=(130*(want-h)-12*vh)*s; h+=vh*s;}
       var lean=held&&!scrub?Math.max(-22,Math.min(dx*.35,22)):Math.max(-14,Math.min(-vx/28,14)); /* 左右倾斜 */
-      vk+=(110*(lean-k)-13*vk)*s; k+=vk*s;
+      if(!fade){vk+=(110*(lean-k)-13*vk)*s; k+=vk*s;}
     }
     if(calm){h=held?1:0;k=0;}
-    var d=Math.max(h,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,90)*.14;
+    var d=Math.max(0,Math.min(h,1))*11+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,90)*.14;
     var L=30+w+Math.max(-k,0)*.9, R=30+w+Math.max(k,0)*.9, m=32+k;  /* 朝哪边偏，哪边的肩就舒展得更长 */
     var c='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'S'+(32+R*.5)+' .5 '+(32+R)+' .5';
     st.setAttribute('d',c);
@@ -9745,21 +9750,27 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     mid.style.stopColor='color-mix(in srgb,#7d683f '+Math.round(Math.max(0,Math.min(h,1))*100)+'%,var(--line2))'; /* 弯得越深金色越明显 */
     svg.style.transform='translateX('+(x-32)+'px)';
     svg.style.opacity=1;
-    if(!held&&!scrub&&Math.abs(t-x)<.3&&Math.abs(vx)<3&&Math.abs(h)<.01&&Math.abs(vh)<.1&&Math.abs(k)<.3){h=vh=vx=k=vk=0;x=t;glide=false;svg.style.opacity=0;bar.style.removeProperty('--g0');bar.style.removeProperty('--g1');heal();raf=0;return;}
+    if(!held&&!scrub&&Math.abs(t-x)<.3&&Math.abs(vx)<3&&Math.abs(h)<.01&&Math.abs(vh)<.1&&Math.abs(k)<.3){h=vh=vx=k=vk=0;x=t;glide=false;svg.style.opacity=0;bar.style.removeProperty('--g0');bar.style.removeProperty('--g1');heal();if(fade){fade=false;x=null;}raf=0;return;}
     raf=requestAnimationFrame(tick);
   }
   function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick);}}
-  new MutationObserver(wake).observe(ind,{attributes:true,attributeFilter:['style']});
+  new MutationObserver(function(){fade=false;wake();}).observe(ind,{attributes:true,attributeFilter:['style']});
   bar.addEventListener('pointerdown',function(e){
     var el=e.target.closest('.tab'); if(!el||e.button>0)return;
-    held=el;x0=e.clientX;y0=e.clientY;pull=0;dx=0;glide=false;tap=true;wake();
+    held=el;x0=e.clientX;y0=e.clientY;pull=0;dx=0;glide=false;tap=true;fade=false;wake();
   },true);
   window.addEventListener('pointermove',function(e){
     if(!held)return; pull=Math.max(0,e.clientY-y0); dx=e.clientX-x0;
     if(Math.abs(dx)>8&&bar.classList.contains('tab-scrubbing'))glide=true;
     wake();
   },true);
-  function release(){if(held){held=null;pull=0;dx=0;wake();}}
+  function release(e){
+    if(!held)return;
+    /* 松手时不在原标题上（或手势被打断）= 不点了 */
+    var hit=e&&e.type==='pointerup'?document.elementFromPoint(e.clientX,e.clientY):null;
+    if(!bar.classList.contains('tab-scrubbing')&&!(hit&&held.contains(hit)))fade=true;
+    held=null;pull=0;dx=0;wake();
+  }
   ['pointerup','pointercancel','blur'].forEach(function(n){window.addEventListener(n,release,n!=='blur');});
   window.addEventListener('resize',wake); wake();
 })();
