@@ -5839,29 +5839,71 @@ function triggerStmtPoem(){
   var ctx=c.getContext('2d');
   var W,H;
   var _dirty=true, planetCv=null, ringCv=null, ringHalf=0, pgeo=null;
-  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;_dirty=true;}
+  function resize(){
+    W=window.innerWidth;H=window.innerHeight;
+    var dpr=Math.min(window.devicePixelRatio||1,2);   // 按屏幕像素绘制，细星不发糊
+    c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    _dirty=true;
+  }
   resize();
   window.addEventListener('resize',resize);
 
-  // 三層星星：遠(小暗) / 中 / 近(大亮有光暈)
+  // 三層星星：遠(小暗) / 中 / 近(少量亮星)，外加幾簇星團
   var stars=[];
+  function addStar(o){
+    o.ph=Math.random()*Math.PI*2;
+    o.ox=o.ox||0; o.oy=o.oy||0;
+    o.big=o.r>=0.72;
+    o.lw=0.15+Math.random()*0.3;      // 十字星芒粗細不一
+    o.len=2.6+Math.random()*2.6;      // 星芒長短不一
+    stars.push(o);
+  }
+  // pw 越大，細星佔比越高
   [
-    {n:460, rMin:0.10,rMax:0.42, aMin:0.06,aMax:0.18, sp:0.0015, driftScale:0.000018},
-    {n:240, rMin:0.22,rMax:0.80, aMin:0.12,aMax:0.32, sp:0.0035, driftScale:0.000032},
-    {n:55,  rMin:0.50,rMax:1.70, aMin:0.28,aMax:0.60, sp:0.006,  driftScale:0.000055},
+    {n:520, rMin:0.20,rMax:0.40, pw:2.2, aMin:0.16,aMax:0.40, sp:0.0015, drift:0.000018},
+    {n:220, rMin:0.30,rMax:0.68, pw:3.0, aMin:0.28,aMax:0.60, sp:0.0035, drift:0.000032},
+    {n:52,  rMin:0.45,rMax:1.25, pw:2.6, aMin:0.55,aMax:0.90, sp:0.006,  drift:0.000055},
   ].forEach(function(cfg){
     for(var i=0;i<cfg.n;i++){
-      // 冪次分佈：細小的佔多數，少數明顯較大
-      var sr=cfg.rMin+Math.pow(Math.random(),2.5)*(cfg.rMax-cfg.rMin);
-      stars.push({
+      addStar({
         x:Math.random(), y:Math.random(),
-        r:sr,
+        r:cfg.rMin+Math.pow(Math.random(),cfg.pw)*(cfg.rMax-cfg.rMin),
         base:cfg.aMin+Math.random()*(cfg.aMax-cfg.aMin),
         sp:cfg.sp*(0.6+Math.random()*0.8),
-        ph:Math.random()*Math.PI*2,
-        dx:(Math.random()-0.5)*cfg.driftScale,
-        dy:(Math.random()-0.5)*cfg.driftScale*0.5,
-        big: sr>=1.0,
+        dx:(Math.random()-0.5)*cfg.drift,
+        dy:(Math.random()-0.5)*cfg.drift*0.5,
+      });
+    }
+  });
+
+  // 星團：每次打開都重新生成（數量、位置、大小、密度、形狀全隨機）
+  function gauss(){ return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(Math.PI*2*Math.random()); }
+  function rand(a,b){ return a+Math.random()*(b-a); }
+  var centers=[], total=4+Math.floor(Math.random()*4);   // 4–7 簇
+  for(var tries=0; centers.length<total && tries<200; tries++){
+    var cx=rand(0.06,0.94), cy=rand(0.07,0.93);
+    // 彼此拉開距離，避免擠成一坨
+    if(centers.every(function(q){ return Math.hypot(q.x-cx,q.y-cy)>0.24; })) centers.push({x:cx,y:cy});
+  }
+  centers.forEach(function(q,idx){
+    // 第一簇固定是主星團，其餘偏小，保證有主次
+    var R=idx===0 ? rand(52,84) : 16+Math.pow(Math.random(),1.6)*44;
+    var density=rand(0.55,1.9);                       // 有的稀疏、有的緻密
+    var n=Math.round(Math.min(170,Math.max(18,R*1.6*density)));
+    var flat=rand(0.35,0.95), ang=rand(0,Math.PI);
+    var cos=Math.cos(ang), sin=Math.sin(ang);
+    var dx=(Math.random()-0.5)*0.000016, dy=(Math.random()-0.5)*0.000008;
+    var leadRate=rand(0.02,0.07), dim=rand(0.75,1);   // 每簇亮度也略有差別
+    for(var i=0;i<n;i++){
+      var u=gauss()*R*0.6, v=gauss()*R*0.6*flat;
+      var lead=Math.random()<leadRate;
+      addStar({
+        x:q.x, y:q.y, ox:u*cos-v*sin, oy:u*sin+v*cos,
+        r:lead ? rand(0.6,0.95) : 0.2+Math.pow(Math.random(),3)*0.42,
+        base:(lead ? rand(0.46,0.66) : rand(0.17,0.48))*dim,
+        sp:rand(0.002,0.006),
+        dx:dx, dy:dy,
       });
     }
   });
@@ -6030,6 +6072,12 @@ function triggerStmtPoem(){
         rc.strokeStyle='rgba(196,154,82,'+(rg.a*wt[1][li])+')';rc.lineWidth=lw;rc.stroke();
       });
     });
+
+    // 整體提亮：預渲染層疊加自身一次（只在重建時做，不增加每幀開銷）
+    var BOOST=0.4;   // 0 = 原亮度
+    pc.globalAlpha=BOOST; pc.drawImage(planetCv,0,0); pc.globalAlpha=1;
+    rc.setTransform(1,0,0,1,0,0);
+    rc.globalAlpha=BOOST; rc.drawImage(ringCv,0,0); rc.globalAlpha=1;
   }
 
   var t=0;
@@ -6085,30 +6133,32 @@ function triggerStmtPoem(){
     if(ripples.length){ ripples=ripples.filter(function(rp){ return _rNow-rp.t0<RIP_DUR; }); }
 
     // ── 星星 ──
+    var small=Math.min(W,H)<600;          // 手機（橫豎屏都算）
+    var rs=small?0.9:1, cs=small?0.75:1;   // 星點大小 / 星團範圍
     stars.forEach(function(s){
       s.x+=s.dx; s.y+=s.dy;
       if(s.x<0)s.x=1;if(s.x>1)s.x=0;
       if(s.y<0)s.y=1;if(s.y>1)s.y=0;
       var fl=0.72+0.28*Math.sin(t*s.sp*65+s.ph);
       var a=s.base*fl;
-      var px=s.x*W, py=s.y*H, rk=1;
+      var px=s.x*W+s.ox*cs, py=s.y*H+s.oy*cs, rk=1, r=s.r*rs;
       if(ripples.length){
         ripOff(px,py);
         if(_ob){ px+=_ox; py+=_oy; a=Math.min(0.95,a+_ob*0.55); rk=1+_ob*0.7; }
       }
       if(s.big){
-        var R=s.r*4;
+        var R=r*4;
         ctx.globalAlpha=a;                       // 光晕 alpha 与 a 成正比 → 用 globalAlpha 调制预渲染的精灵
         ctx.drawImage(glowSprite,px-R,py-R,R*2,R*2);
         ctx.globalAlpha=1;
         ctx.save();ctx.globalAlpha=a*0.12;
-        ctx.strokeStyle='rgba(255,248,210,1)';ctx.lineWidth=0.3;
-        var len=s.r*3.5;
+        ctx.strokeStyle='rgba(255,248,210,1)';ctx.lineWidth=s.lw;
+        var len=r*s.len;
         ctx.beginPath();ctx.moveTo(px-len,py);ctx.lineTo(px+len,py);ctx.stroke();
         ctx.beginPath();ctx.moveTo(px,py-len);ctx.lineTo(px,py+len);ctx.stroke();
         ctx.restore();
       }
-      ctx.beginPath();ctx.arc(px,py,s.r*rk,0,Math.PI*2);
+      ctx.beginPath();ctx.arc(px,py,r*rk,0,Math.PI*2);
       ctx.fillStyle='rgba(255,248,215,'+Math.min(a,0.75)+')';
       ctx.fill();
     });
@@ -6139,7 +6189,7 @@ function triggerStmtPoem(){
       if(_dirty||!planetCv) buildPlanet();
       ctx.save(); ctx.globalAlpha=_pk;
       pl.rot+=0.0006; pl.rRot+=0.0004;
-      ctx.drawImage(planetCv,0,0);
+      ctx.drawImage(planetCv,0,0,W,H);
       ctx.translate(pgeo.px,pgeo.py); ctx.rotate(pl.rRot*0.35);
       ctx.drawImage(ringCv,-ringHalf,-ringHalf);
       ctx.restore();
