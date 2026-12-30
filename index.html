@@ -9400,7 +9400,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 .topbar .works-subin::after{left:-2px}
 /* 电脑端：顶栏未选中项的 hover 亮法与 Works 子栏目一致（纯色过渡到 --parch，不叠滤镜） */
 @media (min-width:769px) and (hover:hover) and (pointer:fine){
-  .topbar .tab:not(.on){background:none;color:var(--fg-d);-webkit-text-fill-color:currentColor;filter:none;transition:color .5s cubic-bezier(.33,0,.2,1),transform .6s cubic-bezier(.22,1,.36,1)}
+  .topbar .tab:not(.on){background:none;color:var(--fg-d);-webkit-text-fill-color:currentColor;filter:none;transition:color .5s cubic-bezier(.33,0,.2,1),transform .75s cubic-bezier(.22,1,.36,1)}
   .topbar .tab:not(.on):hover{color:var(--parch);-webkit-text-fill-color:currentColor;filter:none}
 }
 /* 横屏顶栏固定行高：中文字体默认行高更高，不固定会把整页往下顶 */
@@ -9415,7 +9415,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   .topbar .tab,.subtab,.topbar .subtab{line-height:12px}
 }
 /* 顶栏标题不再用 background-clip:text 上色（长按/切换时浏览器可能把整块背景画成方块），改为纯文字颜色 */
-.topbar .tab{background:none !important;-webkit-text-fill-color:currentColor !important;filter:none !important;will-change:auto;color:var(--fg-d);-webkit-tap-highlight-color:transparent;transition:color .42s cubic-bezier(.33,0,.2,1),transform .6s cubic-bezier(.22,1,.36,1)}
+.topbar .tab{background:none !important;-webkit-text-fill-color:currentColor !important;filter:none !important;will-change:auto;color:var(--fg-d);-webkit-tap-highlight-color:transparent;transition:color .42s cubic-bezier(.33,0,.2,1),transform .75s cubic-bezier(.22,1,.36,1)}
 .topbar .tab.on{color:var(--gold)}
 /* 电脑端：语言入口与 Works 标题同色同号，间距和左侧三个 tab 一致（30px） */
 @media (min-width:769px){
@@ -9701,13 +9701,15 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(bar.scrollWidth<=bar.clientWidth)bar.style.setProperty('overflow','visible','important');
     tabs.forEach(function(t){
       var c=t.offsetLeft+t.offsetWidth/2, u=Math.min(Math.abs(c-(x-32+m))/(t.offsetWidth/2+24),1);
-      var y=Math.max(0,d-4)*Math.pow(Math.cos(u*Math.PI/2),2)*.8;
-      t.style.translate=y>.1?'0 '+y.toFixed(2)+'px':'';
+      var q=Math.pow(Math.cos(u*Math.PI/2),2), y=Math.max(0,d-4)*q*.8, sx=m-32;
+      sx=sx*q*.08*Math.min(Math.max(d-.5,0)/11,1);   /* 最多约 2px */
+      t.style.translate=(y>.1||Math.abs(sx)>.1)?sx.toFixed(2)+'px '+y.toFixed(2)+'px':'';
     });
   }
   function heal(){panel.style.clipPath='';notch.removeAttribute('d');bar.style.removeProperty('overflow');tabs.forEach(function(t){t.style.translate='';});}
   var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,glide=false,tap=false,dx=0,k=0,vk=0,fade=false;
   var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var PULL=window.matchMedia('(max-width:768px), (hover:none) and (pointer:coarse)').matches?70:90; /* 标题最多能往下拉多深 */
   function goal(){if(held&&!bar.classList.contains('tab-scrubbing'))return held.offsetLeft+held.offsetWidth/2-(parseFloat(getComputedStyle(held).letterSpacing)||0)/2;var r=ind.getBoundingClientRect(),b=bar.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;}
   function tick(now){
     var dt=Math.min((now-last)/1000,.04);last=now;
@@ -9719,13 +9721,13 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(!glide||calm){x=t;vx=0;}
     for(var n=Math.ceil(dt/.004),s=dt/n;n>0;n--){
       if(glide&&!calm){vx+=(220*(t-x)-28*vx)*s; x+=vx*s;}              /* 只有拖动才带横向惯性 */
-      var want=held?1+Math.min(pull,90)/36:(scrub?Math.min(.6+Math.abs(vx)/500,1):0); /* 按住保持，下拉变大 */
+      var want=held?1+Math.min(pull,PULL)/36:(scrub?Math.min(.6+Math.abs(vx)/500,1):0); /* 按住保持，下拉变大 */
       if(!fade){vh+=((held?210:100)*(want-h)-(held?21:18)*vh)*s; h+=vh*s;}
       var lean=held&&!scrub?Math.max(-22,Math.min(dx*.35,22)):Math.max(-14,Math.min(-vx/28,14)); /* 左右倾斜 */
       if(!fade){vk+=(130*(lean-k)-19*vk)*s; k+=vk*s;}
     }
     if(calm){h=held?1:0;k=0;}
-    var d=Math.max(0,Math.min(h,1))*11+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,90)*.14;
+    var d=Math.max(0,Math.min(h,1))*11+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,PULL)*.14;
     var L=30+w+Math.max(-k,0)*.9, R=30+w+Math.max(k,0)*.9, m=32+k;  /* 朝哪边偏，哪边的肩就舒展得更长 */
     var c='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'S'+(32+R*.5)+' .5 '+(32+R)+' .5';
     st.setAttribute('d',c);
