@@ -9423,6 +9423,9 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 /* 顶栏标题不再用 background-clip:text 上色（长按/切换时浏览器可能把整块背景画成方块），改为纯文字颜色 */
 .topbar .tab{background:none !important;-webkit-text-fill-color:currentColor !important;filter:none !important;will-change:auto;color:var(--fg-d);-webkit-tap-highlight-color:transparent;transition:color .42s cubic-bezier(.33,0,.2,1),transform .75s cubic-bezier(.22,1,.36,1)}
 .topbar .tab.on{color:var(--gold)}
+/* 标题缩放前后走同一条渲染路径：静止时也保留 translateZ(0)，动画结束不撤合成层，避免文字重新对齐像素时跳 1px */
+.topbar .tab{transform:translateZ(0) scale(1)}
+.topbar .tab.on{transform:translateZ(0) scale(1.08)}
 /* 电脑端：语言入口与 Works 标题同色同号，间距和左侧三个 tab 一致（30px） */
 @media (min-width:769px){
   .topbar .lang-btn{font-size:.6rem;letter-spacing:.28em;color:var(--fg-d)}
