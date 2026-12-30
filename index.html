@@ -9776,5 +9776,12 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   @supports (corner-shape:squircle){.mob-info-item{border-radius:26px;corner-shape:squircle}}
 }
 </style>
+<style id="mobile-soft-lines">
+/* 只在手机端：顶部细线（连同水滴线两端）和 Works 左侧小竖线调淡一点 */
+@media (max-width:768px){
+  .topbar::before,#tabDrop{--line2:color-mix(in srgb,#302d29 65%,transparent)}
+  .works-sep{background:rgba(255,255,255,.08)}
+}
+</style>
 </body>
 </html>
