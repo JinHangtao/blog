@@ -826,15 +826,20 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 /* sliding glow indicator */
 #tabIndicator{
   position:absolute;
-  bottom:0;left:0;
-  height:2px;
-  background:radial-gradient(ellipse at center, rgba(196,154,82,.75) 0%, rgba(196,154,82,.18) 55%, transparent 100%);
-  border-radius:2px;
-  filter:blur(1px);
-  transition:transform .38s cubic-bezier(.4,0,.2,1), width .38s cubic-bezier(.4,0,.2,1), opacity .28s;
+  top:0;left:0;
+  height:13px;
+  filter:none !important;
+  transition:transform .52s cubic-bezier(.22,1,.36,1), width .52s cubic-bezier(.22,1,.36,1), opacity .28s;
   pointer-events:none;
   will-change:transform,width;
 }
+#tabIndicator::before{
+  content:'';position:absolute;top:0;left:50%;width:48px;height:13px;margin-left:-24px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='13' viewBox='0 0 40 11'%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' x2='40'%3E%3Cstop stop-color='%23c49a52' stop-opacity='0'/%3E%3Cstop offset='.5' stop-color='%23debb7a'/%3E%3Cstop offset='1' stop-color='%23c49a52' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpath d='M0 0H40C30 0 27 10 20 10S10 0 0 0Z' fill='%231b1916'/%3E%3Cpath d='M0 .5C10 .5 13 9.5 20 9.5S30 .5 40 .5' fill='none' stroke='url(%23g)'/%3E%3Ccircle cx='20' cy='5' r='1.6' fill='%23debb7a'/%3E%3C/svg%3E") no-repeat;
+  transform:scaleX(var(--sx,1)); /* 拖动时抵消父级的横向拉伸，水滴不变形 */
+}
+.main .topbar,.topbar{box-shadow:inset 0 1px 0 var(--line2) !important}
+.shell > .main,.main{border-top-color:transparent !important}
 
 /* panel wrap */
 #panelWrap{
@@ -874,7 +879,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .ph-t{font-family:'Playfair Display',serif;font-weight:500;font-size:1.9rem;color:var(--parch);letter-spacing:-.01em;line-height:1}
 .ph-t i{font-style:italic;color:var(--gold)}
 .ph-sub{font-family:'Jost',sans-serif;font-weight:400;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--fg-d);margin-top:8px}
-.ph-rule{height:1px;background:linear-gradient(to right,var(--gold-d),transparent);margin-top:16px;transform-origin:left center;will-change:transform;}
+.ph-rule{height:1px;background:rgba(255,255,255,.08);margin-top:16px;transform-origin:left center;will-change:transform;}
 
 /* ══ ABOUT ══ */
 .about-p{font-size:.84rem;line-height:2.05;color:var(--fg);letter-spacing:.03em;margin-bottom:14px;max-width:100%}
@@ -3751,48 +3756,14 @@ function moveIndicator(tabEl){
   ind._key=newLeft+','+newWidth;
   var tok=(ind._tok=(ind._tok||0)+1);
 
-  // 隨機不規則參數
-  var randOffset=(Math.random()-0.5)*newWidth*0.4;
-  var randWidth=newWidth*(0.15+Math.random()*0.2);
-  var randDelay1=140+Math.floor(Math.random()*60);
-  var randDelay2=randDelay1+100+Math.floor(Math.random()*80);
-
-  // 第一段：縮小變淡，帶隨機橫移
-  ind.style.transition='transform .15s cubic-bezier(.4,0,.2,1), width .15s cubic-bezier(.4,0,.2,1), opacity .15s, filter .15s';
-  ind.style.opacity='0.15';
-  ind.style.filter='blur(4px)';
-  ind.style.width=randWidth+'px';
-  ind.style.transform='translateX('+(newLeft+newWidth*0.5-randWidth*0.5+randOffset)+'px)';
-
-  // 第二段：移到目標附近，稍微超過
-  setTimeout(function(){
-    if(ind._tok!==tok) return;
-    var overshoot=(Math.random()-0.5)*6;
-    ind.style.transition='transform .22s cubic-bezier(.4,0,.2,1), width .22s cubic-bezier(.4,0,.2,1), opacity .2s, filter .2s';
-    ind.style.opacity='0.55';
-    ind.style.filter='blur(2px)';
-    ind.style.width=(newWidth*0.6)+'px';
-    ind.style.transform='translateX('+(newLeft+newWidth*0.2+overshoot)+'px)';
-  }, randDelay1);
-
-  // 第三段：擴開歸位，清晰變亮，強彈性 overshoot
-  // 用 getBoundingClientRect 重新读取，拿到 scale(1.08) transition 完成后的真实视觉尺寸和位置
-  setTimeout(function(){
-    if(ind._tok!==tok) return;
-    // 用 offsetLeft/offsetWidth（布局值，不受换语言淡入时的 translate/blur 动画影响）
-    // 再按 .tab.on 的 scale(1.08) 终态推算视觉位置，避免读到「滑动中途」的坐标
-    var SC=1.08;
-    var w0=target.offsetWidth, l0=target.offsetLeft;
-    var visualWidth=w0*SC;
-    var visualLeft=l0-(visualWidth-w0)/2;
-    var ls = parseFloat(getComputedStyle(target).letterSpacing) || 0;
-    var centerX = visualLeft + visualWidth * 0.5 - ls * 0.5;
-    ind.style.transition='transform .38s cubic-bezier(.34,1.62,.64,1), width .38s cubic-bezier(.34,1.62,.64,1), opacity .28s, filter .28s';
-    ind.style.opacity='1';
-    ind.style.filter='blur(0.5px)';
-    ind.style.width=visualWidth+'px';
-    ind.style.transform='translateX('+(centerX - visualWidth * 0.5)+'px)';
-  }, randDelay2);
+  // 一次平滑滑到位；按 .tab.on 的 scale(1.08) 终态计算视觉尺寸和位置
+  var vw=newWidth*1.08;
+  var ls=parseFloat(getComputedStyle(target).letterSpacing)||0;
+  var cx=newLeft+newWidth*0.5-ls*0.5;
+  ind.style.transition='';
+  ind.style.opacity='1';
+  ind.style.width=vw+'px';
+  ind.style.transform='translateX('+(cx-vw*0.5)+'px)';
 }
 
 // init indicator on load — entrance animation: slides in from left edge to About
@@ -9018,7 +8989,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
       var ls=parseFloat(getComputedStyle(t).letterSpacing)||0, vw=t.offsetWidth*(1+SC);
       var cx=t.offsetLeft+t.offsetWidth/2-ls/2;
       ind.style.transition='none';                     /* 关键：切换表示的这一刻必须无过渡，否则样式表里的 .38s 过渡会让金条往右晃一下 */
-      ind.style.transformOrigin=''; ind.style.opacity='1'; ind.style.filter='blur(0.5px)';
+      ind.style.removeProperty('--sx'); ind.style.transformOrigin=''; ind.style.opacity='1'; ind.style.filter='blur(0.5px)';
       ind.style.width=vw+'px'; ind.style.transform='translateX('+(cx-vw/2)+'px)';
       void ind.offsetWidth;                            /* 强制样式落地，再恢复过渡 */
       ind.style.transition='';
@@ -9063,7 +9034,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
 
     ind.style.transition='none'; ind.style.opacity='1'; ind.style.filter='blur(0.5px)';
     ind.style.width=IW+'px'; ind.style.transformOrigin='0 50%';
-    ind.style.transform='translate3d('+(S.pos-width/2)+'px,0,0) scaleX('+(width/IW)+')';
+    ind.style.transform='translate3d('+(S.pos-width/2)+'px,0,0) scaleX('+(width/IW)+')'; ind.style.setProperty('--sx',IW/width);
 
     if(S.phase==='settle' && fresh && Math.abs(target-S.pos)<0.2 && Math.abs(S.vel)<2 && S.sw<0.4){ finalize(); return; }
     if(fresh || !S.raf) S.raf=requestAnimationFrame(frame);
@@ -9080,7 +9051,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     var ow=S.g.w[list.indexOf(orig)];
     ind._tok=(ind._tok||0)+1;
     ind.style.transition='none'; ind.style.width=IW+'px'; ind.style.transformOrigin='0 50%';
-    ind.style.transform='translate3d('+(S.pos-ow/2)+'px,0,0) scaleX('+(ow/IW)+')';
+    ind.style.transform='translate3d('+(S.pos-ow/2)+'px,0,0) scaleX('+(ow/IW)+')'; ind.style.setProperty('--sx',IW/ow);
     bar.classList.add('tab-scrubbing'); document.documentElement.classList.add('tab-scrubbing');
     if(S.mouse){ try{ bar.setPointerCapture(S.pid); }catch(e){} }
     vib(12);
@@ -9703,5 +9674,59 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   #p-video .blog-body-collapse-fade{border-radius:0 0 40px 40px;corner-shape:squircle}
 }
 </style>
+<style id="drop-spring">
+#tabIndicator{visibility:hidden;transition:none !important} /* 只用来提供目标位置 */
+#tabDrop{z-index:-1;position:absolute;top:0;left:0;width:64px;height:16px;overflow:visible;pointer-events:none;opacity:0}
+.topbar .tab{touch-action:none !important} /* 让下拉手势不被页面滚动抢走 */
+</style>
+<script>
+(function(){
+  var bar=document.querySelector('.topbar'),ind=document.getElementById('tabIndicator');
+  if(!bar||!ind)return;
+  bar.insertAdjacentHTML('beforeend','<svg id="tabDrop" aria-hidden="true"><linearGradient id="dropG" gradientUnits="userSpaceOnUse" x1="0" x2="64"><stop style="stop-color:var(--line2)"/><stop offset=".5" stop-color="#7d683f"/><stop offset="1" style="stop-color:var(--line2)"/></linearGradient><path class="f" fill="#1b1916"/><path class="s" fill="none" stroke="url(#dropG)"/></svg>');
+  var svg=document.getElementById('tabDrop'),f=svg.querySelector('.f'),st=svg.querySelector('.s');
+  var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,glide=false,tap=false,dx=0,k=0,vk=0;
+  var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function goal(){if(held&&!bar.classList.contains('tab-scrubbing'))return held.offsetLeft+held.offsetWidth/2-(parseFloat(getComputedStyle(held).letterSpacing)||0)/2;var r=ind.getBoundingClientRect(),b=bar.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;}
+  function tick(now){
+    var dt=Math.min((now-last)/1000,.04);last=now;
+    var t=goal(); if(t===null){raf=0;return;}
+    if(x===null){x=t;}
+    var scrub=bar.classList.contains('tab-scrubbing'); if(scrub)glide=true;
+    if(tap||(!glide&&Math.abs(t-x)>2)){x=t;vx=0;h=0;vh=8;tap=false;}   /* 点击：原地直接弹出 */
+    if(!glide||calm){x=t;vx=0;}
+    for(var n=Math.ceil(dt/.004),s=dt/n;n>0;n--){
+      if(glide&&!calm){vx+=(100*(t-x)-16*vx)*s; x+=vx*s;}              /* 只有拖动才带横向惯性 */
+      var want=held?1+Math.min(pull,90)/36:(scrub?Math.min(.6+Math.abs(vx)/500,1):0); /* 按住保持，下拉变大 */
+      vh+=(130*(want-h)-12*vh)*s; h+=vh*s;
+      var lean=held&&!scrub?Math.max(-22,Math.min(dx*.35,22)):Math.max(-14,Math.min(-vx/28,14)); /* 左右倾斜 */
+      vk+=(110*(lean-k)-13*vk)*s; k+=vk*s;
+    }
+    if(calm){h=held?1:0;k=0;}
+    var d=Math.max(h,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pull,90)*.14;
+    var L=30+w+Math.max(-k,0)*.9, R=30+w+Math.max(k,0)*.9, m=32+k;  /* 朝哪边偏，哪边的肩就舒展得更长 */
+    var c='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'S'+(32+R*.5)+' .5 '+(32+R)+' .5';
+    st.setAttribute('d',c); f.setAttribute('d',c+'V0H'+(32-L)+'Z');
+    svg.style.transform='translateX('+(x-32)+'px)';
+    svg.style.opacity=Math.min(Math.abs(h)*4,1);
+    if(!held&&!scrub&&Math.abs(t-x)<.3&&Math.abs(vx)<3&&Math.abs(h)<.01&&Math.abs(vh)<.1&&Math.abs(k)<.3){h=vh=vx=k=vk=0;x=t;glide=false;svg.style.opacity=0;raf=0;return;}
+    raf=requestAnimationFrame(tick);
+  }
+  function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick);}}
+  new MutationObserver(wake).observe(ind,{attributes:true,attributeFilter:['style']});
+  bar.addEventListener('pointerdown',function(e){
+    var el=e.target.closest('.tab'); if(!el||e.button>0)return;
+    held=el;x0=e.clientX;y0=e.clientY;pull=0;dx=0;glide=false;tap=true;wake();
+  },true);
+  window.addEventListener('pointermove',function(e){
+    if(!held)return; pull=Math.max(0,e.clientY-y0); dx=e.clientX-x0;
+    if(Math.abs(dx)>8&&bar.classList.contains('tab-scrubbing'))glide=true;
+    wake();
+  },true);
+  function release(){if(held){held=null;pull=0;dx=0;wake();}}
+  ['pointerup','pointercancel','blur'].forEach(function(n){window.addEventListener(n,release,n!=='blur');});
+  window.addEventListener('resize',wake); wake();
+})();
+</script>
 </body>
 </html>
