@@ -5990,13 +5990,64 @@ function triggerStmtPoem(){
     for(i=n-1;i>=0;i--) cur=to(cur,Math.round(src.width/(1<<i)),Math.round(src.height/(1<<i)));
     return cur;
   }
+  // ── 手机端去色带：浮点叠加所有渐变层，最后只量化一次并加抖动 ──
+  function ditherRec(){
+    var layers=[], cur=null;
+    function grad(o){
+      o.s=[]; o.addColorStop=function(p,c){ o.s.push([p].concat(c.match(/[\d.]+/g).map(Number))); }; return o;
+    }
+    return {
+      createRadialGradient:function(x0,y0,r0,x1,y1,r1){ return grad({x0:x0,y0:y0,r0:r0,dx:x1-x0,dy:y1-y0,dr:r1-r0}); },
+      createLinearGradient:function(x0,y0,x1,y1){ return grad({lin:1,x0:x0,y0:y0,dx:x1-x0,dy:y1-y0}); },
+      beginPath:function(){},
+      arc:function(x,y,r){ cur={x:x,y:y,r:r}; },
+      fill:function(){ layers.push({g:this.fillStyle,c:cur}); },
+      fillRect:function(){ layers.push({g:this.fillStyle,c:null}); },
+      render:function(cv,boost){
+        var w=cv.width, h=cv.height, N=2048;
+        layers.forEach(function(l){
+          var s=l.g.s, lut=l.lut=new Float32Array(N*4);
+          for(var i=0,k=0;i<N;i++){
+            var t=i/(N-1); while(k<s.length-2 && t>s[k+1][0]) k++;
+            var a=s[k], b=s[k+1], u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));
+            var al=a[4]+(b[4]-a[4])*u;
+            for(var j=0;j<3;j++) lut[i*4+j]=(a[j+1]+(b[j+1]-a[j+1])*u)*al;   // 预乘
+            lut[i*4+3]=al;
+          }
+        });
+        var cx=cv.getContext('2d'), img=cx.createImageData(w,h), d=img.data;
+        for(var y=0;y<h;y++) for(var x=0;x<w;x++){
+          var R=0,G=0,B=0,A=0, X=x+0.5, Y=y+0.5;
+          for(var n=0;n<layers.length;n++){
+            var l=layers[n], g=l.g, c=l.c, cov=1, t;
+            if(c){ var ex=X-c.x, ey=Y-c.y; cov=c.r+0.5-Math.sqrt(ex*ex+ey*ey); if(cov<=0) continue; if(cov>1) cov=1; }
+            var fx=X-g.x0, fy=Y-g.y0;
+            if(g.lin) t=(fx*g.dx+fy*g.dy)/(g.dx*g.dx+g.dy*g.dy);
+            else{
+              var qa=g.dx*g.dx+g.dy*g.dy-g.dr*g.dr, qb=fx*g.dx+fy*g.dy+g.r0*g.dr, qc=fx*fx+fy*fy-g.r0*g.r0;
+              t=(qb-Math.sqrt(Math.max(0,qb*qb-qa*qc)))/qa;
+            }
+            var i=((t<0?0:t>1?1:t)*(N-1)+0.5|0)*4, q=l.lut, keep=1-q[i+3]*cov;
+            R=q[i]*cov+R*keep; G=q[i+1]*cov+G*keep; B=q[i+2]*cov+B*keep; A=q[i+3]*cov+A*keep;
+          }
+          if(boost){ var m=1+boost*(1-A); R*=m; G*=m; B*=m; A*=m; }
+          var z=52.9829189*((0.06711056*x+0.00583715*y)%1); z-=Math.floor(z);   // 抖动噪声
+          var a8=Math.floor(A*255+z);
+          if(!a8) continue;
+          var p=(y*w+x)*4, f=255/a8;
+          d[p]=Math.floor(R+z)*f; d[p+1]=Math.floor(G+z)*f; d[p+2]=Math.floor(B+z)*f; d[p+3]=a8;
+        }
+        cx.putImageData(img,0,0);
+      }
+    };
+  }
   var planetSoft=null, ringSoft=null;
   // ── 手机端空间光影：右上柔光 + 向下沉入深色（预渲染，每帧只贴一次）──
   var depthCv=null;
   function buildDepth(){
     depthCv=depthCv||document.createElement('canvas');
     depthCv.width=W; depthCv.height=H;
-    var g=depthCv.getContext('2d');
+    var g=softOn?ditherRec():depthCv.getContext('2d');
     var dark=g.createLinearGradient(0,0,0,H);
     dark.addColorStop(0,'rgba(3,3,4,0)');
     dark.addColorStop(0.28,'rgba(3,3,4,0.12)');
@@ -6010,6 +6061,7 @@ function triggerStmtPoem(){
     glow.addColorStop(0.55,'rgba(150,115,65,0.035)');
     glow.addColorStop(1,'rgba(120,90,50,0)');
     g.fillStyle=glow; g.fillRect(0,0,W,H);
+    if(softOn) g.render(depthCv,0);
   }
 
   // 星球预渲染：只在 resize 后的第一帧重建（坐标取整，避免亚像素抗锯齿开销）
@@ -6024,7 +6076,7 @@ function triggerStmtPoem(){
     // 静态层：scatter / glow / body / atmo / edge / sh / hl
     planetCv=planetCv||document.createElement('canvas');
     planetCv.width=W; planetCv.height=H;
-    var pc=planetCv.getContext('2d');
+    var pc=softOn?ditherRec():planetCv.getContext('2d');
     // 超遠大氣散射（最外層，極淡）
     var scatter=pc.createRadialGradient(px,py,r*0.8,px,py,r*3.2);
     scatter.addColorStop(0,'rgba(196,154,82,0)');
@@ -6125,10 +6177,11 @@ function triggerStmtPoem(){
 
     // 整體提亮：預渲染層疊加自身一次（只在重建時做，不增加每幀開銷）
     var BOOST=0.4;   // 0 = 原亮度
-    pc.globalAlpha=BOOST; pc.drawImage(planetCv,0,0); pc.globalAlpha=1;
+    if(softOn) pc.render(planetCv,BOOST);
+    else{ pc.globalAlpha=BOOST; pc.drawImage(planetCv,0,0); pc.globalAlpha=1; }
     rc.setTransform(1,0,0,1,0,0);
     rc.globalAlpha=BOOST; rc.drawImage(ringCv,0,0); rc.globalAlpha=1;
-    if(softOn){ planetSoft=blurCopy(planetCv,1); ringSoft=blurCopy(ringCv,2); buildDepth(); }
+    if(softOn){ planetSoft=planetCv; ringSoft=blurCopy(ringCv,2); buildDepth(); }
   }
 
   var t=0;
@@ -6261,8 +6314,8 @@ function triggerStmtPoem(){
       ctx.save(); ctx.globalAlpha=_pk;
       pl.rot+=0.0006; pl.rRot+=0.0004;
       var pf=softOn?1:0;             // 手机端用柔焦版，虚化程度见 blurCopy 的层数
-      ctx.globalAlpha=_pk*(1-pf); ctx.drawImage(planetCv,0,0,W,H);
-      if(pf){ ctx.globalAlpha=_pk*pf; ctx.drawImage(planetSoft,0,0,W,H); }
+      ctx.globalAlpha=softOn?_pk:_pk*(1-pf); ctx.drawImage(planetCv,0,0,W,H);
+      if(pf && !softOn){ ctx.globalAlpha=_pk*pf; ctx.drawImage(planetSoft,0,0,W,H); }
       ctx.translate(pgeo.px,pgeo.py); ctx.rotate(pl.rRot*0.35);
       var rg=softOn?0.6:1;          // 手机端光环线条收淡
       ctx.globalAlpha=_pk*rg*(1-pf); ctx.drawImage(ringCv,-ringHalf,-ringHalf);
