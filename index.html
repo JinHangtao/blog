@@ -5997,9 +5997,9 @@ function triggerStmtPoem(){
     var wt=[[0.02,0.03,0.05,0.08,0.12,0.18,0.27,0.38,0.50,0.62],[0.01,0.015,0.025,0.04,0.06,0.09,0.13,0.19,0.25,0.32]];
     var rings=[[1.38,0.132,0.26],[1.62,0.17,0.16],[1.86,0.21,0.09]].map(function(q){
       var lut=wt.map(function(w){
-        var raw=[], out=new Float32Array(201), i, j;          // 每格 0.1px
-        for(i=0;i<=230;i++){ var keep=1; for(j=0;j<lws.length;j++) if(i*0.1<=lws[j]/2) keep*=1-q[2]*w[j]; raw[i]=1-keep; }
-        for(i=0;i<=200;i++){ var sum=0,n=0; for(j=-30;j<=30;j++){ var wgt=31-Math.abs(j); sum+=(raw[Math.abs(i+j)]||0)*wgt; n+=wgt; } out[i]=sum/n; }
+        var raw=[], out=new Float32Array(321), i, j;          // 每格 0.1px
+        for(i=0;i<=410;i++){ var keep=1; for(j=0;j<lws.length;j++) if(i*0.1<=lws[j]/2) keep*=1-q[2]*w[j]; raw[i]=1-keep; }
+        for(i=0;i<=320;i++){ var sum=0,n=0; for(j=-90;j<=90;j++){ var wgt=91-Math.abs(j); sum+=(raw[Math.abs(i+j)]||0)*wgt; n+=wgt; } out[i]=sum/n; }
         return out;
       });
       return {rx:q[0]*r, ry:q[1]*r, back:lut[0], front:lut[1]};
@@ -6009,13 +6009,13 @@ function triggerStmtPoem(){
     var l=0.213*(1-SAT), m=0.715*(1-SAT), b=0.072*(1-SAT);
     var cr=(l+SAT)*196+m*154+b*82, cg=l*196+(m+SAT)*154+b*82, cb=l*196+m*154+(b+SAT)*82;
     for(var y=0;y<h;y++) for(var x=0;x<w;x++){
-      var X=x+0.5-w/2, Y=y+0.5-h/2, u=X*cos+Y*sin, v=Y*cos-X*sin;
-      if(v>rings[2].ry+22 || v<-rings[2].ry-22) continue;
+      var X=(x+0.5-w/2)/SS, Y=(y+0.5-h/2)/SS, u=X*cos+Y*sin, v=Y*cos-X*sin;
+      if(v>rings[2].ry+34 || v<-rings[2].ry-34) continue;
       var front=Math.max(0,Math.min(1,v/24+0.5)), A=0;
       for(var k=0;k<3;k++){
         var g=rings[k], a=u/g.rx, c=v/g.ry, k0=Math.sqrt(a*a+c*c), k1=Math.sqrt(a*a/(g.rx*g.rx)+c*c/(g.ry*g.ry));
         var dist=k1?Math.abs(k0*(k0-1)/k1):99;
-        if(dist>=20) continue;
+        if(dist>=32) continue;
         var i=dist*10|0, f=dist*10-i;
         var bk=g.back[i]+(g.back[i+1]-g.back[i])*f, fr=g.front[i]+(g.front[i+1]-g.front[i])*f;
         A+=(bk+(fr-bk)*front)*(1-A);
@@ -6043,6 +6043,7 @@ function triggerStmtPoem(){
       fill:function(){ layers.push({g:this.fillStyle,c:cur}); },
       fillRect:function(){ layers.push({g:this.fillStyle,c:null}); },
       render:function(cv,boost){
+        var k=SS;
         var w=cv.width, h=cv.height, N=2048;
         layers.forEach(function(l){
           var s=l.g.s, lut=l.lut=new Float32Array(N*4);
@@ -6056,10 +6057,10 @@ function triggerStmtPoem(){
         });
         var cx=cv.getContext('2d'), img=cx.createImageData(w,h), d=img.data;
         for(var y=0;y<h;y++) for(var x=0;x<w;x++){
-          var R=0,G=0,B=0,A=0, X=x+0.5, Y=y+0.5;
+          var R=0,G=0,B=0,A=0, X=(x+0.5)/k, Y=(y+0.5)/k;
           for(var n=0;n<layers.length;n++){
             var l=layers[n], g=l.g, c=l.c, cov=1, t;
-            if(c){ var ex=X-c.x, ey=Y-c.y; cov=c.r+0.5-Math.sqrt(ex*ex+ey*ey); if(cov<=0) continue; if(cov>1) cov=1; }
+            if(c){ var ex=X-c.x, ey=Y-c.y; var fe=Math.max(1,c.r*FEATHER); cov=(c.r-Math.sqrt(ex*ex+ey*ey))/fe+0.5; if(cov<=0) continue; if(cov>1) cov=1; cov=cov*cov*(3-2*cov); }
             var fx=X-g.x0, fy=Y-g.y0;
             if(g.lin) t=(fx*g.dx+fy*g.dy)/(g.dx*g.dx+g.dy*g.dy);
             else{
@@ -6083,11 +6084,13 @@ function triggerStmtPoem(){
     };
   }
   var planetSoft=null, ringSoft=null;
+  var SS=softOn?Math.min(window.devicePixelRatio||1,2):1;   // 虚化层按屏幕像素绘制，避免色带
+  var FEATHER=0.22;   // 星球边缘柔化宽度（半径的比例），越大越虚
   // ── 手机端空间光影：右上柔光 + 向下沉入深色（预渲染，每帧只贴一次）──
   var depthCv=null;
   function buildDepth(){
     depthCv=depthCv||document.createElement('canvas');
-    depthCv.width=W; depthCv.height=H;
+    depthCv.width=W*SS; depthCv.height=H*SS;
     var g=softOn?ditherRec():depthCv.getContext('2d');
     var dark=g.createLinearGradient(0,0,0,H);
     dark.addColorStop(0,'rgba(3,3,4,0)');
@@ -6116,7 +6119,7 @@ function triggerStmtPoem(){
 
     // 静态层：scatter / glow / body / atmo / edge / sh / hl
     planetCv=planetCv||document.createElement('canvas');
-    planetCv.width=W; planetCv.height=H;
+    planetCv.width=W*SS; planetCv.height=H*SS;
     var pc=softOn?ditherRec():planetCv.getContext('2d');
     // 超遠大氣散射（最外層，極淡）
     var scatter=pc.createRadialGradient(px,py,r*0.8,px,py,r*3.2);
@@ -6190,7 +6193,7 @@ function triggerStmtPoem(){
 
 
     // 光环层：以星球中心为原点画一次，每帧只做旋转 + drawImage
-    ringHalf=Math.ceil(r*1.86+16);
+    ringHalf=Math.ceil(r*1.86+36);
     ringCv=ringCv||document.createElement('canvas');
     ringCv.width=ringCv.height=ringHalf*2;
     var rc=ringCv.getContext('2d');
@@ -6222,7 +6225,7 @@ function triggerStmtPoem(){
     else{ pc.globalAlpha=BOOST; pc.drawImage(planetCv,0,0); pc.globalAlpha=1; }
     rc.setTransform(1,0,0,1,0,0);
     rc.globalAlpha=BOOST; rc.drawImage(ringCv,0,0); rc.globalAlpha=1;
-    if(softOn){ planetSoft=planetCv; smoothRing(ringCv,r,BOOST); ringSoft=ringCv; buildDepth(); }
+    if(softOn){ planetSoft=planetCv; ringCv.width=ringCv.height=ringHalf*2*SS; smoothRing(ringCv,r,BOOST); ringSoft=ringCv; buildDepth(); }
   }
 
   var t=0;
@@ -6295,22 +6298,22 @@ function triggerStmtPoem(){
         // 手机端按景深分三层：远处细而淡 / 中景清楚少量 / 近景大而很淡的虚光斑
         var clu=(s.ox||s.oy)?0.45:1;        // 星团压暗，避免成片发脏
         if(s.big){                          // 近景
-          var f=softAt(s.x,s.y,_now/1000), sr=r*rk*(2.4+1.2*f);        // 近景光斑缩小
-          ctx.globalAlpha=Math.min(1,a*0.28*clu);
+          var f=softAt(s.x,s.y,_now/1000), sr=r*rk*(3.6+1.8*f);        // 近景光斑缩小
+          ctx.globalAlpha=Math.min(1,a*0.22*clu);
           ctx.drawImage(softSprite,px-sr,py-sr,sr*2,sr*2);
           ctx.globalAlpha=1;
           return;
         }
         if(s.r<0.42){                       // 远景
-          var fr=r*rk*1.4;
-          ctx.globalAlpha=a*0.5*clu;
+          var fr=r*rk*2.1;
+          ctx.globalAlpha=a*0.38*clu;
           ctx.drawImage(softSprite,px-fr,py-fr,fr*2,fr*2);
           ctx.globalAlpha=1;
           return;
         }
         a*=0.62*clu;                        // 中景：也改用柔光点，不再画硬边圆
-        var mr=r*rk*1.6;
-        ctx.globalAlpha=Math.min(1,a*0.85);
+        var mr=r*rk*2.6;
+        ctx.globalAlpha=Math.min(1,a*0.6);
         ctx.drawImage(softSprite,px-mr,py-mr,mr*2,mr*2);
         ctx.globalAlpha=1;
         return;
@@ -6365,7 +6368,7 @@ function triggerStmtPoem(){
       ctx.translate(pgeo.px,pgeo.py); ctx.rotate(pl.rRot*0.35);
       var rg=softOn?0.6:1;          // 手机端光环线条收淡
       ctx.globalAlpha=_pk*rg*(1-pf); ctx.drawImage(ringCv,-ringHalf,-ringHalf);
-      if(pf){ ctx.globalAlpha=_pk*rg*pf; ctx.drawImage(ringSoft,-ringHalf,-ringHalf); }
+      if(pf){ ctx.globalAlpha=_pk*rg*pf; ctx.drawImage(ringSoft,-ringHalf,-ringHalf,ringHalf*2,ringHalf*2); }
       ctx.restore();
       if(softOn){ ctx.save(); ctx.globalAlpha=_pk; ctx.drawImage(depthCv,0,0,W,H); ctx.restore(); }
     }
