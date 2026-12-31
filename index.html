@@ -3422,14 +3422,8 @@ if(isTouch){
   }
 
   function apply(t){
-    var bg    = (t * 0.88).toFixed(3);
-    var bdr   = (t * 0.52).toFixed(3);
-    var bf    = t === 0 ? 'none'
-              : 'blur(' + (t * 20).toFixed(1) + 'px) saturate(' + (1 + t * 0.35).toFixed(2) + ')';
-    topbar.style.background = 'rgba(18,17,16,' + bg + ')';
-    topbar.style.backdropFilter = bf;
-    topbar.style.webkitBackdropFilter = bf;
-    topbar.style.borderBottomColor = 'rgba(38,35,32,' + bdr + ')';
+    topbar.style.setProperty('--tb', t.toFixed(3));   /* 背景和虚化画在 .topbar::after 上 */
+    topbar.style.borderBottomColor = 'rgba(38,35,32,' + (t * 0.52).toFixed(3) + ')';
   }
 
   function stop(){ running = false; topbar.style.willChange = ''; }
@@ -3447,7 +3441,6 @@ if(isTouch){
   function kick(){
     if(!started || running) return;
     running = true;
-    topbar.style.willChange = 'background,backdrop-filter';   // 只在渐变期间提升合成层
     requestAnimationFrame(frame);
   }
   // 入场动画期间原本不启动；但用户一旦开始滚动（例如刚进站就点 tab 往下翻），
@@ -9830,6 +9823,16 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 <style id="topbar-seal">
 /* 大屏：顶栏向上多盖 2px，封住滚动时露出的细缝 */
 @media (min-width:769px){ .main .topbar{box-shadow:0 -2px 0 0 var(--card) !important} }
+</style>
+<style id="topbar-soft-edge">
+/* 顶栏底色更透、下边缘渐隐。调透明度改 .74；调渐隐起点改 68% */
+.main .topbar,.topbar{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border-bottom-color:transparent !important}
+.topbar::after{content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;border-radius:var(--r) var(--r) 0 0;
+  background:rgba(18,17,16,calc(var(--tb,0) * .74));
+  -webkit-backdrop-filter:blur(calc(var(--tb,0) * 14px)) saturate(1.25);backdrop-filter:blur(calc(var(--tb,0) * 14px)) saturate(1.25);
+  -webkit-mask-image:linear-gradient(to bottom,#000 68%,transparent);mask-image:linear-gradient(to bottom,#000 68%,transparent)}
+/* 手机（含横屏）：不加底色、虚化和渐隐 */
+@media (max-width:768px), (pointer:coarse) and (max-height:500px){ .topbar::after{display:none} }
 </style>
 </body>
 </html>
