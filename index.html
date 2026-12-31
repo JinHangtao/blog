@@ -5958,7 +5958,7 @@ function triggerStmtPoem(){
 
   // ── 移动端呼吸虚化（景深感）：不用 filter，只用预渲染的柔光点 ──
   var softOn=window.matchMedia('(max-width:768px), (pointer:coarse)').matches;
-  var SOFT_MIN=0.15, SOFT_MAX=0.85;   // 虚化最弱 / 最强（0~1）
+  var SOFT_MIN=0.62, SOFT_MAX=0.95;   // 虚化最弱 / 最强（0~1）
   var SOFT_SEC=26;                    // 一次呼吸约几秒
   var softSprite=(function(){
     var cv=document.createElement('canvas'); cv.width=cv.height=32;
@@ -5978,15 +5978,17 @@ function triggerStmtPoem(){
     return SOFT_MIN+(SOFT_MAX-SOFT_MIN)*k;
   }
   // 缩小再放大 = 低成本模糊（iOS 不支持 ctx.filter）
-  function blurCopy(src){
-    var a=document.createElement('canvas');
-    a.width=Math.max(1,Math.round(src.width/5)); a.height=Math.max(1,Math.round(src.height/5));
-    var ag=a.getContext('2d'); ag.imageSmoothingQuality='high';
-    ag.drawImage(src,0,0,a.width,a.height);
-    var b=document.createElement('canvas'); b.width=src.width; b.height=src.height;
-    var bg=b.getContext('2d'); bg.imageSmoothingQuality='high';
-    bg.drawImage(a,0,0,b.width,b.height);
-    return b;
+  function blurCopy(src,n){
+    // 逐级减半再逐级放大，过渡比一步缩放更柔，不出方块
+    function to(img,w,h){
+      var cv=document.createElement('canvas'); cv.width=Math.max(1,w); cv.height=Math.max(1,h);
+      var g=cv.getContext('2d'); g.imageSmoothingQuality='high';
+      g.drawImage(img,0,0,cv.width,cv.height); return cv;
+    }
+    var cur=src, i;
+    for(i=1;i<=n;i++) cur=to(cur,Math.round(src.width/(1<<i)),Math.round(src.height/(1<<i)));
+    for(i=n-1;i>=0;i--) cur=to(cur,Math.round(src.width/(1<<i)),Math.round(src.height/(1<<i)));
+    return cur;
   }
   var planetSoft=null, ringSoft=null;
   // ── 手机端空间光影：右上柔光 + 向下沉入深色（预渲染，每帧只贴一次）──
@@ -6126,7 +6128,7 @@ function triggerStmtPoem(){
     pc.globalAlpha=BOOST; pc.drawImage(planetCv,0,0); pc.globalAlpha=1;
     rc.setTransform(1,0,0,1,0,0);
     rc.globalAlpha=BOOST; rc.drawImage(ringCv,0,0); rc.globalAlpha=1;
-    if(softOn){ planetSoft=blurCopy(planetCv); ringSoft=blurCopy(ringCv); buildDepth(); }
+    if(softOn){ planetSoft=blurCopy(planetCv,1); ringSoft=blurCopy(ringCv,2); buildDepth(); }
   }
 
   var t=0;
@@ -6195,14 +6197,24 @@ function triggerStmtPoem(){
         ripOff(px,py);
         if(_ob){ px+=_ox; py+=_oy; a=Math.min(0.95,a+_ob*0.55); rk=1+_ob*0.7; }
       }
-      var f=0;
       if(softOn){
-        f=softAt(s.x,s.y,_now/1000);
-        var sr=r*rk*(2+2.4*f);
-        ctx.globalAlpha=Math.min(1,a*f*1.15);
-        ctx.drawImage(softSprite,px-sr,py-sr,sr*2,sr*2);
-        ctx.globalAlpha=1;
-        a*=1-0.8*f;                     // 越虚，实心点越淡
+        // 手机端按景深分三层：远处细而淡 / 中景清楚少量 / 近景大而很淡的虚光斑
+        var clu=(s.ox||s.oy)?0.45:1;        // 星团压暗，避免成片发脏
+        if(s.big){                          // 近景
+          var f=softAt(s.x,s.y,_now/1000), sr=r*rk*(4.2+2*f);
+          ctx.globalAlpha=Math.min(1,a*0.34*clu);
+          ctx.drawImage(softSprite,px-sr,py-sr,sr*2,sr*2);
+          ctx.globalAlpha=1;
+          return;
+        }
+        if(s.r<0.42){                       // 远景
+          var fr=r*rk*1.9;
+          ctx.globalAlpha=a*0.55*clu;
+          ctx.drawImage(softSprite,px-fr,py-fr,fr*2,fr*2);
+          ctx.globalAlpha=1;
+          return;
+        }
+        a*=0.62*clu;                        // 中景
       }
       if(s.big){
         var R=r*4;
@@ -6248,7 +6260,7 @@ function triggerStmtPoem(){
       if(_dirty||!planetCv) buildPlanet();
       ctx.save(); ctx.globalAlpha=_pk;
       pl.rot+=0.0006; pl.rRot+=0.0004;
-      var pf=softOn?softAt(0.9,0.3,_now/1000):0;
+      var pf=softOn?1:0;             // 手机端用柔焦版，虚化程度见 blurCopy 的层数
       ctx.globalAlpha=_pk*(1-pf); ctx.drawImage(planetCv,0,0,W,H);
       if(pf){ ctx.globalAlpha=_pk*pf; ctx.drawImage(planetSoft,0,0,W,H); }
       ctx.translate(pgeo.px,pgeo.py); ctx.rotate(pl.rRot*0.35);
@@ -9914,7 +9926,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   /* 背景的黄色降饱和：1 是原色，越小越灰 */
   #starsBg{filter:saturate(.62)}
   /* Type 栏上方细线 + 右上角小方块：淡淡提亮 */
-  .main .topbar::before,#tabDrop{--line2:rgba(236,230,220,.15)}
+  .main .topbar::before,#tabDrop{--line2:#34322d}
   .mob-profile:not(.open) .mob-toggle{border-color:rgba(236,230,220,.15);color:rgba(236,230,220,.34)}
 }
 </style>
