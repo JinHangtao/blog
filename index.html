@@ -9893,8 +9893,9 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
              'C'+P(a+m+L*.3,low)+' '+P(x+R*.5,0)+' '+P(x+R,0)+'L'+P(x+R,top)+'L'+P(x-L,top)+'Z';
     }
     var W=panel.offsetWidth,H=panel.offsetHeight;
-    panel.style.clipPath='path(evenodd,"M-99 -99H'+(W+99)+'V'+(H+99)+'H-99Z'+shape(ox-p.left,oy-p.top,-3)+'")';
-    notch.setAttribute('d',shape(ox,oy,p.top-oy));   /* 补色只从面板上边缘开始，不压到头像栏 */
+    var soft=matchMedia('(max-width:768px),(pointer:coarse)').matches;
+    if(!soft) panel.style.clipPath='path(evenodd,"M-99 -99H'+(W+99)+'V'+(H+99)+'H-99Z'+shape(ox-p.left,oy-p.top,-3)+'")';
+    if(!soft) notch.setAttribute('d',shape(ox,oy,p.top-oy));   /* 补色只从面板上边缘开始，不压到头像栏 */
     /* 线碰到文字时把文字一起往下带，避免被缺口切掉 */
     /* 手机端标签栏会裁掉超出的部分：不需要横向滚动时，下拉期间放开 */
     if(bar.scrollWidth<=bar.clientWidth)bar.style.setProperty('overflow','visible','important');
@@ -10044,9 +10045,9 @@ if(window.matchMedia('(pointer:coarse)').matches){
 }
 </script>
 <style id="mobile-works-glass">
-/* Works 子栏目：手机端纯半透明（不用模糊，展开中和展开后颜色一致）。.6 越小越透 */
+/* Works 子栏目：手机端磨砂玻璃。.45 越小越透，18px 越大越糊 */
 @media (max-width:768px),(pointer:coarse){
-  .works-subbar{ background:rgba(20,19,17,.6); }
+  .works-subbar{ background:rgba(20,19,17,.45); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); }
 }
 </style>
 </body>
