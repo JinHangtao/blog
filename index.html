@@ -5956,6 +5956,40 @@ function triggerStmtPoem(){
     return cv;
   })();
 
+  // ── 移动端呼吸虚化（景深感）：不用 filter，只用预渲染的柔光点 ──
+  var softOn=window.matchMedia('(max-width:768px), (pointer:coarse)').matches;
+  var SOFT_MIN=0.15, SOFT_MAX=0.85;   // 虚化最弱 / 最强（0~1）
+  var SOFT_SEC=26;                    // 一次呼吸约几秒
+  var softSprite=(function(){
+    var cv=document.createElement('canvas'); cv.width=cv.height=32;
+    var g=cv.getContext('2d');
+    var gr=g.createRadialGradient(16,16,0,16,16,16);
+    gr.addColorStop(0,'rgba(255,248,215,0.85)');
+    gr.addColorStop(0.35,'rgba(255,248,215,0.45)');
+    gr.addColorStop(0.7,'rgba(255,248,215,0.1)');
+    gr.addColorStop(1,'rgba(255,248,215,0)');
+    g.fillStyle=gr; g.fillRect(0,0,32,32);
+    return cv;
+  })();
+  // 返回某个位置此刻的虚化度；不同区域相位不同，虚实会缓缓流动
+  function softAt(x,y,sec){
+    var w=Math.PI*2*sec/SOFT_SEC;
+    var k=0.5+0.36*Math.sin(w+x*3.1+y*2.3)+0.14*Math.sin(w*2.3-x*2+y*4.2);
+    return SOFT_MIN+(SOFT_MAX-SOFT_MIN)*k;
+  }
+  // 缩小再放大 = 低成本模糊（iOS 不支持 ctx.filter）
+  function blurCopy(src){
+    var a=document.createElement('canvas');
+    a.width=Math.max(1,Math.round(src.width/5)); a.height=Math.max(1,Math.round(src.height/5));
+    var ag=a.getContext('2d'); ag.imageSmoothingQuality='high';
+    ag.drawImage(src,0,0,a.width,a.height);
+    var b=document.createElement('canvas'); b.width=src.width; b.height=src.height;
+    var bg=b.getContext('2d'); bg.imageSmoothingQuality='high';
+    bg.drawImage(a,0,0,b.width,b.height);
+    return b;
+  }
+  var planetSoft=null, ringSoft=null;
+
   // 星球预渲染：只在 resize 后的第一帧重建（坐标取整，避免亚像素抗锯齿开销）
   function buildPlanet(){
     _dirty=false;
@@ -6072,6 +6106,7 @@ function triggerStmtPoem(){
     pc.globalAlpha=BOOST; pc.drawImage(planetCv,0,0); pc.globalAlpha=1;
     rc.setTransform(1,0,0,1,0,0);
     rc.globalAlpha=BOOST; rc.drawImage(ringCv,0,0); rc.globalAlpha=1;
+    if(softOn){ planetSoft=blurCopy(planetCv); ringSoft=blurCopy(ringCv); }
   }
 
   var t=0;
@@ -6140,6 +6175,15 @@ function triggerStmtPoem(){
         ripOff(px,py);
         if(_ob){ px+=_ox; py+=_oy; a=Math.min(0.95,a+_ob*0.55); rk=1+_ob*0.7; }
       }
+      var f=0;
+      if(softOn){
+        f=softAt(s.x,s.y,_now/1000);
+        var sr=r*rk*(2+2.4*f);
+        ctx.globalAlpha=Math.min(1,a*f*1.15);
+        ctx.drawImage(softSprite,px-sr,py-sr,sr*2,sr*2);
+        ctx.globalAlpha=1;
+        a*=1-0.8*f;                     // 越虚，实心点越淡
+      }
       if(s.big){
         var R=r*4;
         ctx.globalAlpha=a;                       // 光晕 alpha 与 a 成正比 → 用 globalAlpha 调制预渲染的精灵
@@ -6173,7 +6217,8 @@ function triggerStmtPoem(){
         i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
       });
       ctx.closePath();
-      ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+a.alpha+')';
+      var al=softOn?a.alpha*(1-0.6*softAt(a.x,a.y,_now/1000)):a.alpha;
+      ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+al+')';
       ctx.fill();
       ctx.restore();
     });
@@ -6183,9 +6228,12 @@ function triggerStmtPoem(){
       if(_dirty||!planetCv) buildPlanet();
       ctx.save(); ctx.globalAlpha=_pk;
       pl.rot+=0.0006; pl.rRot+=0.0004;
-      ctx.drawImage(planetCv,0,0,W,H);
+      var pf=softOn?softAt(0.9,0.3,_now/1000):0;
+      ctx.globalAlpha=_pk*(1-pf); ctx.drawImage(planetCv,0,0,W,H);
+      if(pf){ ctx.globalAlpha=_pk*pf; ctx.drawImage(planetSoft,0,0,W,H); }
       ctx.translate(pgeo.px,pgeo.py); ctx.rotate(pl.rRot*0.35);
-      ctx.drawImage(ringCv,-ringHalf,-ringHalf);
+      ctx.globalAlpha=_pk*(1-pf); ctx.drawImage(ringCv,-ringHalf,-ringHalf);
+      if(pf){ ctx.globalAlpha=_pk*pf; ctx.drawImage(ringSoft,-ringHalf,-ringHalf); }
       ctx.restore();
     }
     if(__p0){var __d=performance.now()-__p0;window.__perf.canvasMs=__d;if(__d>window.__perf.maxCanvas)window.__perf.maxCanvas=__d;}
@@ -6198,6 +6246,9 @@ function triggerStmtPoem(){
   var c=document.getElementById('starsBg');
   var tx=0,ty=0,cx=0,cy=0;
   var max=10;
+  var mob=window.matchMedia('(max-width:768px), (pointer:coarse)').matches;
+  var touchMax=1.5;                 // 手指滑动时背景最多偏移(px)
+  var ease=mob?0.006:0.04;          // 跟随速度，越小越慢
   if(window.DeviceOrientationEvent){
     window.addEventListener('deviceorientation',function(e){
       if(e.beta==null||e.gamma==null)return;
@@ -6210,15 +6261,16 @@ function triggerStmtPoem(){
   window.addEventListener('pointermove',function(e){
     var rx=(e.clientX/window.innerWidth-0.5)*2;
     var ry=(e.clientY/window.innerHeight-0.5)*2;
-    tx=rx*max;
-    ty=ry*max;
+    var m=e.pointerType==='touch'?touchMax:max;
+    tx=rx*m;
+    ty=ry*m;
   },{passive:true});
   var _lastT='';
   (function tick(){
     requestAnimationFrame(tick);
     if(window._lbOpen||window._lbFlying) return;
-    cx+=(tx-cx)*0.04;
-    cy+=(ty-cy)*0.04;
+    cx+=(tx-cx)*ease;
+    cy+=(ty-cy)*ease;
     var v='translate3d('+cx.toFixed(2)+'px,'+cy.toFixed(2)+'px,0)';
     if(v!==_lastT){ _lastT=v; c.style.transform=v; }
   })();
