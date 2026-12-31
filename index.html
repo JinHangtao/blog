@@ -9905,5 +9905,18 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 /* 大屏：顶栏向上多盖 2px，封住滚动时露出的细缝 */
 @media (min-width:769px){ .main .topbar{box-shadow:0 -2px 0 0 var(--card) !important} }
 </style>
+<style id="mobile-clear-veil">
+/* 手机端：把盖在星空上的那层灰板调淡。数值越小越通透（原来是 .70） */
+@media (max-width:768px){
+  :root{--mob-veil:rgba(22,21,19,.18)}
+  .shell > .main,.mob-profile-header,.mob-details-slide{background:var(--mob-veil)}
+  #tabNotch{fill:var(--mob-veil)}
+  /* 背景的黄色降饱和：1 是原色，越小越灰 */
+  #starsBg{filter:saturate(.62)}
+  /* Type 栏上方细线 + 右上角小方块：淡淡提亮 */
+  .main .topbar::before,#tabDrop{--line2:rgba(236,230,220,.15)}
+  .mob-profile:not(.open) .mob-toggle{border-color:rgba(236,230,220,.15);color:rgba(236,230,220,.34)}
+}
+</style>
 </body>
 </html>
