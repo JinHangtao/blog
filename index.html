@@ -5960,10 +5960,6 @@ function triggerStmtPoem(){
   var softOn=window.matchMedia('(max-width:768px), (pointer:coarse)').matches;
   var SOFT_MIN=0.62, SOFT_MAX=0.95;   // 虚化最弱 / 最强（0~1）
   var SOFT_SEC=26;                    // 一次呼吸约几秒
-  // ── 手机端整体柔焦（想更虚就调大，想清楚一点就调小）──
-  var HAZE_STAR=1.35;                 // 星点晕开倍数（1 = 原样）
-  var HAZE_RING=8;                    // 光环虚化半径 px（原来是 3）
-  var HAZE_EDGE=7;                    // 星球边缘羽化半径 px
   var softSprite=(function(){
     var cv=document.createElement('canvas'); cv.width=cv.height=32;
     var g=cv.getContext('2d');
@@ -5997,14 +5993,13 @@ function triggerStmtPoem(){
   // 手机端光环：按到椭圆的距离逐像素计算，连续柔和过渡，不缩放、不分段
   var SAT=window.matchMedia('(max-width:768px)').matches?0.62:1;   // 原 CSS saturate(.62) 改在绘制时完成
   function smoothRing(cv,r,boost){
-    var K=HAZE_RING*10;
     var lws=[28,20,14,9,5.5,3,1.6,0.8,0.4,0.15];
     var wt=[[0.02,0.03,0.05,0.08,0.12,0.18,0.27,0.38,0.50,0.62],[0.01,0.015,0.025,0.04,0.06,0.09,0.13,0.19,0.25,0.32]];
     var rings=[[1.38,0.132,0.26],[1.62,0.17,0.16],[1.86,0.21,0.09]].map(function(q){
       var lut=wt.map(function(w){
         var raw=[], out=new Float32Array(201), i, j;          // 每格 0.1px
-        for(i=0;i<=200+K;i++){ var keep=1; for(j=0;j<lws.length;j++) if(i*0.1<=lws[j]/2) keep*=1-q[2]*w[j]; raw[i]=1-keep; }
-        for(i=0;i<=200;i++){ var sum=0,n=0; for(j=-K;j<=K;j++){ var wgt=K+1-Math.abs(j); sum+=(raw[Math.abs(i+j)]||0)*wgt; n+=wgt; } out[i]=sum/n; }
+        for(i=0;i<=230;i++){ var keep=1; for(j=0;j<lws.length;j++) if(i*0.1<=lws[j]/2) keep*=1-q[2]*w[j]; raw[i]=1-keep; }
+        for(i=0;i<=200;i++){ var sum=0,n=0; for(j=-30;j<=30;j++){ var wgt=31-Math.abs(j); sum+=(raw[Math.abs(i+j)]||0)*wgt; n+=wgt; } out[i]=sum/n; }
         return out;
       });
       return {rx:q[0]*r, ry:q[1]*r, back:lut[0], front:lut[1]};
@@ -6047,8 +6042,7 @@ function triggerStmtPoem(){
       arc:function(x,y,r){ cur={x:x,y:y,r:r}; },
       fill:function(){ layers.push({g:this.fillStyle,c:cur}); },
       fillRect:function(){ layers.push({g:this.fillStyle,c:null}); },
-      render:function(cv,boost,feather){
-        var F=feather||0.5;
+      render:function(cv,boost){
         var w=cv.width, h=cv.height, N=2048;
         layers.forEach(function(l){
           var s=l.g.s, lut=l.lut=new Float32Array(N*4);
@@ -6065,7 +6059,7 @@ function triggerStmtPoem(){
           var R=0,G=0,B=0,A=0, X=x+0.5, Y=y+0.5;
           for(var n=0;n<layers.length;n++){
             var l=layers[n], g=l.g, c=l.c, cov=1, t;
-            if(c){ var ex=X-c.x, ey=Y-c.y; cov=(c.r+F-Math.sqrt(ex*ex+ey*ey))/(2*F); if(cov<=0) continue; if(cov>1) cov=1; else if(F>0.5) cov=cov*cov*(3-2*cov); }
+            if(c){ var ex=X-c.x, ey=Y-c.y; cov=c.r+0.5-Math.sqrt(ex*ex+ey*ey); if(cov<=0) continue; if(cov>1) cov=1; }
             var fx=X-g.x0, fy=Y-g.y0;
             if(g.lin) t=(fx*g.dx+fy*g.dy)/(g.dx*g.dx+g.dy*g.dy);
             else{
@@ -6115,7 +6109,7 @@ function triggerStmtPoem(){
   function buildPlanet(){
     _dirty=false;
     var isMob=W<768;
-    var r=Math.round(isMob?pl.r*0.69:pl.r);
+    var r=Math.round(isMob?pl.r*0.65:pl.r);
     var px=Math.round(isMob?(W+r*0.08):(pl.x*W));
     var py=Math.round(isMob?(H*0.25):(pl.y*H));
     pgeo={px:px,py:py,r:r};
@@ -6196,7 +6190,7 @@ function triggerStmtPoem(){
 
 
     // 光环层：以星球中心为原点画一次，每帧只做旋转 + drawImage
-    ringHalf=Math.ceil(r*1.86+24);
+    ringHalf=Math.ceil(r*1.86+16);
     ringCv=ringCv||document.createElement('canvas');
     ringCv.width=ringCv.height=ringHalf*2;
     var rc=ringCv.getContext('2d');
@@ -6224,7 +6218,7 @@ function triggerStmtPoem(){
 
     // 整體提亮：預渲染層疊加自身一次（只在重建時做，不增加每幀開銷）
     var BOOST=0.4;   // 0 = 原亮度
-    if(softOn) pc.render(planetCv,BOOST,HAZE_EDGE);
+    if(softOn) pc.render(planetCv,BOOST);
     else{ pc.globalAlpha=BOOST; pc.drawImage(planetCv,0,0); pc.globalAlpha=1; }
     rc.setTransform(1,0,0,1,0,0);
     rc.globalAlpha=BOOST; rc.drawImage(ringCv,0,0); rc.globalAlpha=1;
@@ -6301,21 +6295,21 @@ function triggerStmtPoem(){
         // 手机端按景深分三层：远处细而淡 / 中景清楚少量 / 近景大而很淡的虚光斑
         var clu=(s.ox||s.oy)?0.45:1;        // 星团压暗，避免成片发脏
         if(s.big){                          // 近景
-          var f=softAt(s.x,s.y,_now/1000), sr=r*rk*(2.4+1.2*f)*HAZE_STAR;        // 近景光斑缩小
+          var f=softAt(s.x,s.y,_now/1000), sr=r*rk*(2.4+1.2*f);        // 近景光斑缩小
           ctx.globalAlpha=Math.min(1,a*0.28*clu);
           ctx.drawImage(softSprite,px-sr,py-sr,sr*2,sr*2);
           ctx.globalAlpha=1;
           return;
         }
         if(s.r<0.42){                       // 远景
-          var fr=r*rk*1.4*HAZE_STAR;
+          var fr=r*rk*1.4;
           ctx.globalAlpha=a*0.5*clu;
           ctx.drawImage(softSprite,px-fr,py-fr,fr*2,fr*2);
           ctx.globalAlpha=1;
           return;
         }
         a*=0.62*clu;                        // 中景：也改用柔光点，不再画硬边圆
-        var mr=r*rk*1.6*HAZE_STAR;
+        var mr=r*rk*1.6;
         ctx.globalAlpha=Math.min(1,a*0.85);
         ctx.drawImage(softSprite,px-mr,py-mr,mr*2,mr*2);
         ctx.globalAlpha=1;
@@ -6346,13 +6340,6 @@ function triggerStmtPoem(){
       var ax=a.x*W, ay=a.y*H, s=a.size;
       if(ripples.length){ ripOff(ax,ay); ax+=_ox; ay+=_oy; }
       var c=a.col;
-      if(softOn){                        // 手机端：小行星也化成柔光点，不留硬边
-        var hr=s*1.6*HAZE_STAR;
-        ctx.globalAlpha=a.alpha*(1-0.6*softAt(a.x,a.y,_now/1000));
-        ctx.drawImage(softSprite,ax-hr,ay-hr,hr*2,hr*2);
-        ctx.globalAlpha=1;
-        return;
-      }
       ctx.save();
       ctx.translate(ax,ay);ctx.rotate(a.rot);
       ctx.beginPath();
@@ -6361,7 +6348,7 @@ function triggerStmtPoem(){
         i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
       });
       ctx.closePath();
-      var al=a.alpha;
+      var al=softOn?a.alpha*0.65*(1-0.6*softAt(a.x,a.y,_now/1000)):a.alpha;
       ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+al+')';
       ctx.fill();
       ctx.restore();
