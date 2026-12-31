@@ -5964,8 +5964,8 @@ function triggerStmtPoem(){
     var cv=document.createElement('canvas'); cv.width=cv.height=32;
     var g=cv.getContext('2d');
     var gr=g.createRadialGradient(16,16,0,16,16,16);
-    gr.addColorStop(0,'rgba(255,248,215,0.85)');
-    gr.addColorStop(0.35,'rgba(255,248,215,0.45)');
+    gr.addColorStop(0,'rgba(255,248,215,0.65)');
+    gr.addColorStop(0.35,'rgba(255,248,215,0.36)');
     gr.addColorStop(0.7,'rgba(255,248,215,0.1)');
     gr.addColorStop(1,'rgba(255,248,215,0)');
     g.fillStyle=gr; g.fillRect(0,0,32,32);
@@ -6295,20 +6295,25 @@ function triggerStmtPoem(){
         // 手机端按景深分三层：远处细而淡 / 中景清楚少量 / 近景大而很淡的虚光斑
         var clu=(s.ox||s.oy)?0.45:1;        // 星团压暗，避免成片发脏
         if(s.big){                          // 近景
-          var f=softAt(s.x,s.y,_now/1000), sr=r*rk*(4.2+2*f);
-          ctx.globalAlpha=Math.min(1,a*0.34*clu);
+          var f=softAt(s.x,s.y,_now/1000), sr=r*rk*(2.4+1.2*f);        // 近景光斑缩小
+          ctx.globalAlpha=Math.min(1,a*0.28*clu);
           ctx.drawImage(softSprite,px-sr,py-sr,sr*2,sr*2);
           ctx.globalAlpha=1;
           return;
         }
         if(s.r<0.42){                       // 远景
-          var fr=r*rk*1.9;
-          ctx.globalAlpha=a*0.55*clu;
+          var fr=r*rk*1.4;
+          ctx.globalAlpha=a*0.5*clu;
           ctx.drawImage(softSprite,px-fr,py-fr,fr*2,fr*2);
           ctx.globalAlpha=1;
           return;
         }
-        a*=0.62*clu;                        // 中景
+        a*=0.62*clu;                        // 中景：也改用柔光点，不再画硬边圆
+        var mr=r*rk*1.6;
+        ctx.globalAlpha=Math.min(1,a*0.85);
+        ctx.drawImage(softSprite,px-mr,py-mr,mr*2,mr*2);
+        ctx.globalAlpha=1;
+        return;
       }
       if(s.big){
         var R=r*4;
@@ -6343,7 +6348,7 @@ function triggerStmtPoem(){
         i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
       });
       ctx.closePath();
-      var al=softOn?a.alpha*(1-0.6*softAt(a.x,a.y,_now/1000)):a.alpha;
+      var al=softOn?a.alpha*0.65*(1-0.6*softAt(a.x,a.y,_now/1000)):a.alpha;
       ctx.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+al+')';
       ctx.fill();
       ctx.restore();
