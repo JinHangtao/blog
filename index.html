@@ -10024,5 +10024,14 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   .mob-profile:not(.open) .mob-toggle{border-color:rgba(236,230,220,.15);color:rgba(236,230,220,.34)}
 }
 </style>
+<script>
+// 触屏端：外链在当前标签页打开，避免浏览器开新标签时把本页压缩成快照造成色带
+if(window.matchMedia('(pointer:coarse)').matches){
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[target="_blank"]');
+    if(a && /^https?:/i.test(a.href)) a.target='_self';
+  },true);
+}
+</script>
 </body>
 </html>
