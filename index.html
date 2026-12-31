@@ -5989,6 +5989,26 @@ function triggerStmtPoem(){
     return b;
   }
   var planetSoft=null, ringSoft=null;
+  // ── 手机端空间光影：右上柔光 + 向下沉入深色（预渲染，每帧只贴一次）──
+  var depthCv=null;
+  function buildDepth(){
+    depthCv=depthCv||document.createElement('canvas');
+    depthCv.width=W; depthCv.height=H;
+    var g=depthCv.getContext('2d');
+    var dark=g.createLinearGradient(0,0,0,H);
+    dark.addColorStop(0,'rgba(3,3,4,0)');
+    dark.addColorStop(0.28,'rgba(3,3,4,0.12)');
+    dark.addColorStop(0.62,'rgba(3,3,4,0.52)');
+    dark.addColorStop(1,'rgba(3,3,4,0.82)');
+    g.fillStyle=dark; g.fillRect(0,0,W,H);
+    var lx=W*0.96, ly=H*0.12;
+    var glow=g.createRadialGradient(lx,ly,0,lx,ly,W*1.15);
+    glow.addColorStop(0,'rgba(214,176,112,0.15)');
+    glow.addColorStop(0.25,'rgba(196,154,82,0.09)');
+    glow.addColorStop(0.55,'rgba(150,115,65,0.035)');
+    glow.addColorStop(1,'rgba(120,90,50,0)');
+    g.fillStyle=glow; g.fillRect(0,0,W,H);
+  }
 
   // 星球预渲染：只在 resize 后的第一帧重建（坐标取整，避免亚像素抗锯齿开销）
   function buildPlanet(){
@@ -6106,7 +6126,7 @@ function triggerStmtPoem(){
     pc.globalAlpha=BOOST; pc.drawImage(planetCv,0,0); pc.globalAlpha=1;
     rc.setTransform(1,0,0,1,0,0);
     rc.globalAlpha=BOOST; rc.drawImage(ringCv,0,0); rc.globalAlpha=1;
-    if(softOn){ planetSoft=blurCopy(planetCv); ringSoft=blurCopy(ringCv); }
+    if(softOn){ planetSoft=blurCopy(planetCv); ringSoft=blurCopy(ringCv); buildDepth(); }
   }
 
   var t=0;
@@ -6232,9 +6252,11 @@ function triggerStmtPoem(){
       ctx.globalAlpha=_pk*(1-pf); ctx.drawImage(planetCv,0,0,W,H);
       if(pf){ ctx.globalAlpha=_pk*pf; ctx.drawImage(planetSoft,0,0,W,H); }
       ctx.translate(pgeo.px,pgeo.py); ctx.rotate(pl.rRot*0.35);
-      ctx.globalAlpha=_pk*(1-pf); ctx.drawImage(ringCv,-ringHalf,-ringHalf);
-      if(pf){ ctx.globalAlpha=_pk*pf; ctx.drawImage(ringSoft,-ringHalf,-ringHalf); }
+      var rg=softOn?0.6:1;          // 手机端光环线条收淡
+      ctx.globalAlpha=_pk*rg*(1-pf); ctx.drawImage(ringCv,-ringHalf,-ringHalf);
+      if(pf){ ctx.globalAlpha=_pk*rg*pf; ctx.drawImage(ringSoft,-ringHalf,-ringHalf); }
       ctx.restore();
+      if(softOn){ ctx.save(); ctx.globalAlpha=_pk; ctx.drawImage(depthCv,0,0,W,H); ctx.restore(); }
     }
     if(__p0){var __d=performance.now()-__p0;window.__perf.canvasMs=__d;if(__d>window.__perf.maxCanvas)window.__perf.maxCanvas=__d;}
   }
