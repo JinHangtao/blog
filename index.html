@@ -10044,15 +10044,9 @@ if(window.matchMedia('(pointer:coarse)').matches){
 }
 </script>
 <style id="mobile-works-glass">
-/* Works 子栏目：手机端磨砂玻璃。.45 = 透明度（越小越透），18px = 磨砂程度 */
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  @media (max-width:768px),(pointer:coarse){
-    .works-subbar{
-      background:rgba(20,19,17,.45);
-      -webkit-backdrop-filter:blur(18px) saturate(1.5);
-      backdrop-filter:blur(18px) saturate(1.5);
-    }
-  }
+/* Works 子栏目：手机端纯半透明（不用模糊，展开中和展开后颜色一致）。.6 越小越透 */
+@media (max-width:768px),(pointer:coarse){
+  .works-subbar{ background:rgba(20,19,17,.6); }
 }
 </style>
 </body>
