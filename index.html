@@ -9862,6 +9862,11 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 @media (min-width:769px) and (hover:hover) and (pointer:fine){
   .topbar::before,#tabDrop{--line2:var(--edge)}
 }
+/* 手机端：细线用半透明暖金色，底下的星空会透上来，颜色随位置自然变化。最后一个数越大线越明显 */
+@media (max-width:768px){
+  .topbar::before,#tabDrop{--line2:rgba(226,190,130,.14)}
+  .shell > .main{border-top-color:rgba(226,190,130,.10)}
+}
 </style>
 <script>
 (function(){
