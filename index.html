@@ -6205,8 +6205,9 @@ function triggerStmtPoem(){
       ty=Math.max(-max,Math.min(max,((e.beta-45)/90)*max));
     },{passive:true});
   }
-  // 桌面鼠标视差
-  window.addEventListener('mousemove',function(e){
+  // 鼠标 / 手指拖动视差
+  c.style.willChange='transform';
+  window.addEventListener('pointermove',function(e){
     var rx=(e.clientX/window.innerWidth-0.5)*2;
     var ry=(e.clientY/window.innerHeight-0.5)*2;
     tx=rx*max;
@@ -6218,7 +6219,7 @@ function triggerStmtPoem(){
     if(window._lbOpen||window._lbFlying) return;
     cx+=(tx-cx)*0.04;
     cy+=(ty-cy)*0.04;
-    var v='translate('+Math.round(cx)+'px,'+Math.round(cy)+'px)';
+    var v='translate3d('+cx.toFixed(2)+'px,'+cy.toFixed(2)+'px,0)';
     if(v!==_lastT){ _lastT=v; c.style.transform=v; }
   })();
 })();
@@ -9709,7 +9710,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(bar.scrollWidth<=bar.clientWidth)bar.style.setProperty('overflow','visible','important');
     tabs.forEach(function(t){
       var c=t.offsetLeft+t.offsetWidth/2, u=Math.min(Math.abs(c-(x-32+m))/(t.offsetWidth/2+24),1);
-      var q=Math.pow(Math.cos(u*Math.PI/2),2), y=Math.max(0,d-4)*q*.8, sx=m-32;
+      var q=Math.pow(Math.cos(u*Math.PI/2),2), y=Math.max(0,d-4)*q*.55, sx=m-32;
       sx=sx*q*.08*Math.min(Math.max(d-.5,0)/13,1);   /* 最多约 2px */
       t.style.translate=(y>.1||Math.abs(sx)>.1)?sx.toFixed(2)+'px '+y.toFixed(2)+'px':'';
     });
@@ -9722,7 +9723,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   var HARD=24;                                       /* 往下拉超过这么多像素，才算刻意下拉、才回弹 */
   var SINK=.85, FAR=.45, SOFT=.13, RIPPLE=.45;       /* 空白处松手：下沉基础时长、距离远时加长的部分、末尾余波幅度和时长 */
   var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var PULL=window.matchMedia('(max-width:768px), (hover:none) and (pointer:coarse)').matches?60:90; /* 标题最多能往下拉多深 */
+  var PULL=window.matchMedia('(max-width:768px), (hover:none) and (pointer:coarse)').matches?24:90; /* 标题最多能往下拉多深 */
   function goal(){
     var b=bar.getBoundingClientRect();
     if(held){                                          /* 按住时只跟手指：按下的标题中心 + 手指位移 */
@@ -9825,6 +9826,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   .topbar::before,#tabDrop{--line2:color-mix(in srgb,#302d29 65%,transparent)}
   .works-sep{background:rgba(255,255,255,.08)}
 }
+</style>
+<style id="topbar-seal">
+/* 大屏：顶栏向上多盖 2px，封住滚动时露出的细缝 */
+@media (min-width:769px){ .main .topbar{box-shadow:0 -2px 0 0 var(--card) !important} }
 </style>
 </body>
 </html>
