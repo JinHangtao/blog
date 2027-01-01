@@ -8721,6 +8721,7 @@ document.addEventListener('click',function(e){
       document.querySelectorAll('#p-works.on .works-card b').forEach(function(b){ if(els.indexOf(b)<0) els.push(b); });
     }
     var seq=(apply._seq=(apply._seq||0)+1);
+    dropLate();
     function runFor(el){ changes.forEach(function(c){ if(c.el===el) c.fn(); }); }
     function commitAll(){ document.documentElement.setAttribute('data-jh-lang',lang); changes.forEach(function(c){ c.fn(); }); if(window.JHWorksLabel) JHWorksLabel(); }
     function realign(){ try{
@@ -8793,6 +8794,13 @@ document.addEventListener('click',function(e){
       fades.push({el:x.el,dOut:d,dIn:d*0.6});
     });
 
+    /* 屏幕外有变化的文字：跟着一起淡出，滚到眼前时再浮现 */
+    els.forEach(function(el){
+      if(fades.some(function(f){return f.el===el;})) return;
+      var r=el.getBoundingClientRect();
+      if(r.width>0 && (r.bottom<=0 || r.top>=vh)) fades.push({el:el,dOut:200,dIn:0,late:true});
+    });
+
     var sy0=window.scrollY, sx0=window.scrollX;
     var before=snapshot();                                   /* 换字前的位置 */
     fades.forEach(function(f){
@@ -8823,6 +8831,7 @@ document.addEventListener('click',function(e){
 
       /* 文字块：淡入 + 从旧位置滑过来 */
       fades.forEach(function(f){
+        if(f.late){ revealLater(f.el); return; }
         var r=rel.get(f.el), rx=(r&&Math.abs(r.x)>0.5)?r.x:0, ry=(r&&Math.abs(r.y)>0.5)?r.y:0;
         f.el.animate([
           {opacity:0,filter:f.fl+'blur(7px)',translate:rx+'px '+(ry+8)+'px'},
@@ -8853,6 +8862,26 @@ document.addEventListener('click',function(e){
       outs.push(out);
       out.onfinish=function(){ if(--pending===0) finishAll(); };
     });
+  }
+
+  /* 先停在透明的起点，进入视野才播放；再次切换语言时全部作废 */
+  var lateIO=null, lateMap=new Map();
+  function dropLate(){
+    if(lateIO) lateIO.disconnect();
+    lateMap.forEach(function(a){ a.cancel(); }); lateMap.clear();
+  }
+  function revealLater(el){
+    if(!window.IntersectionObserver) return;
+    if(!lateIO) lateIO=new IntersectionObserver(function(list){
+      var n=0;
+      list.forEach(function(x){
+        var a=lateMap.get(x.target); if(!x.isIntersecting || !a) return;
+        a.effect.updateTiming({delay:Math.min(n++*60,300)}); a.play();
+        lateMap.delete(x.target); lateIO.unobserve(x.target);
+      });
+    });
+    var a=el.animate([{offset:0,opacity:0,filter:'blur(7px)',translate:'0px 12px'}],{duration:900,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'});
+    a.pause(); lateMap.set(el,a); lateIO.observe(el);
   }
 
   /* 灯箱开着时切换语言：标题 / 副标题 / 介绍就地淡出 → 换字 → 淡入 */
