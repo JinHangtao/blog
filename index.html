@@ -1159,6 +1159,8 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   #lbSide[style*="opacity: 1"] .lb-desc,#lbSide[style*="opacity: 1"] .lb-rule{transform:none;transition:opacity .2s linear;transition-delay:0s}
 }
 .lb-col{display:flex;flex-direction:column;flex-shrink:0;}
+.lb-title,.lb-en,.lb-desc{overflow-wrap:break-word}
+.lb-desc.lb-scroll{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lb-btns{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:10px 0;opacity:0;transition:opacity .34s cubic-bezier(.4,0,.2,1);}
 .lb-btns[style*="opacity: 1"]{transition:none;}
 .lb-btns-left{display:flex;gap:4px;}
@@ -4390,9 +4392,91 @@ function _lbDrive(img, t, b, dir, dur){
   return h;
 }
 // 打开：缩略图原位 → 灯箱位置（缩略图在哪都飞：半遮住 / 滚走了 / 在别的 tab / 不存在）
+/* ══ 灯箱适配检测：图片 + 按钮 + 介绍文字超出屏幕时自动收拢 ══
+   顺序：缩小图片 → 略缩小介绍文字 → 图片再缩一点 → 最后才让介绍文字单独滚动。放得下时什么都不改。 */
+(function(){
+  var PAD = 10, set = [];                       // 本检测器写过的内联样式，重算前原样撤回
+  function put(el, prop, val){
+    set.push([el, prop, el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop), val]);
+    el.style.setProperty(prop, val, 'important');
+  }
+  function reset(){
+    while(set.length){
+      var x = set.pop();
+      if(x[0].style.getPropertyPriority(x[1]) !== 'important') continue;   // 别处已改写过，不动它
+      if(x[2]) x[0].style.setProperty(x[1], x[2], x[3]); else x[0].style.removeProperty(x[1]);
+    }
+    var d = document.getElementById('lbDesc'); if(d) d.classList.remove('lb-scroll');
+  }
+  window._lbFit = function(){
+    var lb = document.getElementById('lb'), img = document.getElementById('lbImg'),
+        side = document.getElementById('lbSide'), desc = document.getElementById('lbDesc');
+    if(!lb || !img || !side || !desc || !lb.classList.contains('on') || (window._lbScale || 1) > 1.02) return;
+    // 测量期间关掉过渡，否则读到的是过渡中的旧尺寸
+    var still = [img, desc, side], before = still.map(function(el){ return el.style.transition; });
+    still.forEach(function(el){ el.style.transition = 'none'; });
+    reset();
+    var box = document.getElementById('lbImgBox'), btns = document.querySelector('.lb-btns');
+    var H = lb.clientHeight || window.innerHeight;
+    var floating = getComputedStyle(side).position === 'absolute';      // 电脑端：文字浮在图片右侧
+    // 超出屏幕的像素数（offsetHeight 不受飞行 / 下拉手势的 transform 影响）
+    function over(){
+      if(floating) return side.offsetHeight - (H - PAD * 2);
+      var wrap = document.querySelector('.lb-wrap'), cs = getComputedStyle(wrap);
+      var mt = parseFloat(cs.marginTop) || 0;
+      var used = box.offsetHeight + (btns ? btns.offsetHeight : 0) + side.offsetHeight + (parseFloat(getComputedStyle(side).marginTop) || 0);
+      var gaps = (parseFloat(cs.rowGap) || 0) * (side.parentElement === wrap ? 1 : 0);
+      return used + gaps + mt - (H - PAD * 2);
+    }
+    function shrinkImg(minRatio){
+      if(floating || over() <= 0) return;
+      var h = img.offsetHeight; if(!h) return;
+      var to = Math.max(Math.min(h, H * minRatio), h - over());
+      if(to < h) put(img, 'max-height', Math.floor(to) + 'px');
+    }
+    shrinkImg(.40);
+    if(over() > 0){
+      var fs = parseFloat(getComputedStyle(desc).fontSize);
+      put(desc, 'line-height', '1.7');
+      for(var k = .96; over() > 0 && k >= .87; k -= .04) put(desc, 'font-size', (fs * k).toFixed(2) + 'px');
+    }
+    shrinkImg(.28);
+    if(over() > 0){
+      var room = Math.max(48, desc.offsetHeight - over());
+      put(desc, 'max-height', Math.floor(room) + 'px');
+      put(desc, 'overflow-y', 'auto');
+      desc.classList.add('lb-scroll');
+      desc.scrollTop = 0;
+    }
+    void lb.offsetHeight;                                   // 先让新尺寸落定，再把过渡还回去
+    still.forEach(function(el, i){ el.style.transition = before[i]; });
+  };
+  var raf = 0;
+  function later(){
+    if(raf) return;
+    raf = requestAnimationFrame(function(){
+      raf = 0;
+      if(window._lbFlying){ setTimeout(later, 120); return; }    // 飞行途中不改尺寸
+      if(window._lbOpen) window._lbFit();
+    });
+  }
+  function init(){
+    var side = document.getElementById('lbSide'), img = document.getElementById('lbImg');
+    if(!side || !img) return;
+    // 切换语言 / 换图时文字或图片变了，就重新检测
+    new MutationObserver(later).observe(side, { childList: true, characterData: true, subtree: true });
+    img.addEventListener('load', later);
+    // 图片 / 文字区的实际尺寸晚于检测才确定时（解码、字体加载），尺寸一变再检测一次
+    if(window.ResizeObserver){ var ro = new ResizeObserver(later); ro.observe(img); ro.observe(side); }
+    window.addEventListener('resize', later, { passive: true });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
 function _lbFlyIn(idx, tok){
   var img = document.getElementById('lbImg');
   var t   = _lbThumbOf(idx);
+  window._lbFit();
   var b   = img.getBoundingClientRect();
   if(_lbReduced() || b.width < 4 || b.height < 4){
     // 仅「减少动态效果」或灯箱图还没布局出来时：原来的模糊淡入
@@ -4802,6 +4886,7 @@ function _lbShow(idx, opening){
       var btnFirst = opening ? null : _lbBtnsFirst();   // 换图前按钮的位置
       commit();
       if(window.innerWidth > 768){ layoutDesktop(); fitLbSide(); }
+      window._lbFit();
       afterLayout();
       if(btnFirst) _lbBtnsPlay(btnFirst);
     }
@@ -5073,6 +5158,7 @@ document.addEventListener('keydown', function(e){
       tracking=false; swDir=null; dyAcc=0;
       return;
     }
+    if(e.target.closest && e.target.closest('.lb-desc.lb-scroll')){ tracking=false; return; }   // 滚动介绍文字时不触发下拉关闭
     sx=e.touches[0].clientX; sy=e.touches[0].clientY;
     tracking=true; swDir=null; dyAcc=0;
     wrap.style.transition='none';
