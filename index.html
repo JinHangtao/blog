@@ -9857,6 +9857,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 #tabDrop .f{display:none}
 /* 缺口里补上和上方一样的颜色（电脑端上方是页面本身，不用补） */
 #tabNotch{position:fixed;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:1;fill:none}
+#tabNotch .uf{fill:var(--card)}
 @media(max-width:768px){#tabNotch{fill:var(--card)}}   /* 窄屏上方是头像栏 */
 .main .topbar,.topbar{box-shadow:none !important}
 .topbar::before{content:'';position:absolute;left:0;right:0;top:0;height:var(--r);box-sizing:border-box;
@@ -9883,6 +9884,9 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   var panel=bar.closest('.main'),tabs=bar.querySelectorAll('.tab');
   document.body.insertAdjacentHTML('beforeend','<svg id="tabNotch" aria-hidden="true"><path/></svg>');
   var notch=document.querySelector('#tabNotch path');
+  /* 往上拖时的反向凸起：画在固定层上，不会被面板裁掉 */
+  document.getElementById('tabNotch').insertAdjacentHTML('beforeend','<g class="up"><path class="uf"/><path class="us" fill="none" stroke="url(#dropG)"/></g>');
+  var upG=document.querySelector('#tabNotch .up');
   /* 水滴经过 Works 左边的小竖线时把它盖住：按小竖线所在位置的曲线深度，从上往下收起 */
   function cover(x,L,R,m,d){
     var sep=bar.querySelector('.works-sep'); if(!sep||!sep.offsetWidth)return;
@@ -9908,22 +9912,29 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     }
     var W=panel.offsetWidth,H=panel.offsetHeight;
     var soft=matchMedia('(max-width:768px),(pointer:coarse)').matches;
-    if(!soft) panel.style.clipPath='path(evenodd,"M-99 -99H'+(W+99)+'V'+(H+99)+'H-99Z'+shape(ox-p.left,oy-p.top,-3)+'")';
-    if(!soft) notch.setAttribute('d',shape(ox,oy,p.top-oy));   /* 补色只从面板上边缘开始，不压到头像栏 */
+    var up=d<.4,curve='M'+(32-L)+' .5C'+(32-L*.6)+' .5 '+(m-L*.46)+' '+d+' '+m+' '+d+'C'+(m+R*.46)+' '+d+' '+(32+R*.6)+' .5 '+(32+R)+' .5';   /* 手柄更长 = 顶部更圆缓 */
+    upG.setAttribute('transform','translate('+(ox+x-32)+' '+oy+')');
+    upG.firstChild.setAttribute('d',up?curve+'V1.5H'+(32-L)+'Z':'');
+    upG.lastChild.setAttribute('d',up?curve:'');
+    if(up){panel.style.clipPath='';notch.removeAttribute('d');}
+    if(!soft&&!up) panel.style.clipPath='path(evenodd,"M-99 -99H'+(W+99)+'V'+(H+99)+'H-99Z'+shape(ox-p.left,oy-p.top,-3)+'")';
+    if(!soft&&!up) notch.setAttribute('d',shape(ox,oy,p.top-oy));   /* 补色只从面板上边缘开始，不压到头像栏 */
     /* 线碰到文字时把文字一起往下带，避免被缺口切掉 */
     /* 手机端标签栏会裁掉超出的部分：不需要横向滚动时，下拉期间放开 */
     if(bar.scrollWidth<=bar.clientWidth)bar.style.setProperty('overflow','visible','important');
     tabs.forEach(function(t){
       var c=t.offsetLeft+t.offsetWidth/2, u=Math.min(Math.abs(c-(x-32+m))/(t.offsetWidth/2+24),1);
-      var q=Math.pow(Math.cos(u*Math.PI/2),2), y=Math.max(0,d-4)*q*.55, sx=m-32;
+      var q=Math.pow(Math.cos(u*Math.PI/2),2), y=(d<0?d*.45:Math.max(0,d-4)*.55)*q, sx=m-32;
       sx=sx*q*.08*Math.min(Math.max(d-.5,0)/13,1);   /* 最多约 2px */
       t.style.translate=(y>.1||Math.abs(sx)>.1)?sx.toFixed(2)+'px '+y.toFixed(2)+'px':'';
     });
   }
-  function heal(){var sep=bar.querySelector('.works-sep');if(sep)sep.style.clipPath='';panel.style.clipPath='';notch.removeAttribute('d');bar.style.removeProperty('overflow');tabs.forEach(function(t){t.style.translate='';});}
+  function heal(){var sep=bar.querySelector('.works-sep');if(sep)sep.style.clipPath='';panel.style.clipPath='';notch.removeAttribute('d');upG.firstChild.setAttribute('d','');upG.lastChild.setAttribute('d','');bar.style.removeProperty('overflow');tabs.forEach(function(t){t.style.translate='';});}
   var FOLLOW=14;                                     /* 跟手快慢：越小越慢越柔，越大越贴手 */
   var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,sl0=0,glide=false,tap=false,dx=0,k=0,vk=0,fade=false;
   var B=null;                                        /* 松手后的回弹 */
+  var lift=0,upBack=false;                           /* 往上拖的距离；是否正从上方弹回 */
+  var FLAT=14, UPMAX=.55, UPSOFT=40, UPSINK=.31;                 /* 拉平所需像素、最高凸起（.55≈7px）、阻力（越大越难拉） */
   var BOUNCE=.22, RISE=.08, FALL=.26, BACK=.36;      /* 回弹幅度（0.22≈3px）和三段时长（秒） */
   var HARD=24;                                       /* 往下拉超过这么多像素，才算刻意下拉、才回弹 */
   var SINK=.85, FAR=.45, SOFT=.13, RIPPLE=.45;       /* 空白处松手：下沉基础时长、距离远时加长的部分、末尾余波幅度和时长 */
@@ -9952,8 +9963,12 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(calm||(!glide&&!held)){x=t;vx=0;}
     for(var n=Math.ceil(dt/.004),s=dt/n;n>0;n--){
       if(!calm&&(held||glide)){vx+=(FOLLOW*FOLLOW*(t-x)-2*FOLLOW*vx)*s; x+=vx*s;}  /* 临界阻尼：柔和跟手，不过冲 */
-      var want=held?1+Math.min(pull,PULL)/36:(B&&!B.s?.6:scrub?Math.min(.6+Math.abs(vx)/500,1):0); /* 按住保持，下拉变大 */
-      if(!fade){vh+=((held?210:75)*(want-h)-(held?21:15.5)*vh)*s; h+=vh*s;}
+      var want=held?1+Math.min(pull,PULL)/36:(B&&!B.s?.6:scrub?(upBack?Math.min(UPSINK+Math.abs(vx)/3000,UPSINK+.08):Math.min(.6+Math.abs(vx)/500,1)):0); /* 按住保持，下拉变大 */
+      if(held&&lift>0){                              /* 往上：先拉平，再带阻力地反向凸起 */
+        var room=Math.max(0,bar.getBoundingClientRect().top-1)/13;   /* 顶栏贴着屏幕顶时只拉平 */
+        want=lift<FLAT?1-lift/FLAT:-Math.min(UPMAX,room)*(1-Math.exp(-(lift-FLAT)/UPSOFT));
+      }
+      if(!fade){vh+=((held?210:75)*(want-h)-(held?21:upBack?13:15.5)*vh)*s; h+=vh*s;}
       var lean=calm?0:Math.max(-9,Math.min(B&&B.soft?(aim()-x)/7:-vx/36,9));  /* 空白处松手：尖端指向要去的标题，靠近后自然回正 */
         /* 只由速度决定：尖端落在运动方向后面，停下即回正 */
       if(!fade){vk+=(120*(lean-k)-14*vk)*s; k+=vk*s;}    /* 略欠阻尼：停下时像水一样轻晃一下 */
@@ -9975,17 +9990,18 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
       else{h=0;if(!scrub)B=null;}           /* 还在滑动时保持平的，不再鼓起来 */
       vh=0;
     }
-    var pp=B?B.pull*(B.s?Math.min(Math.max(h,0)/B.top,1):1):pull;   /* 宽度跟着一起收，不突然变窄 */
+    var pp=!B&&lift?Math.min(lift,PULL):B?B.pull*(B.s?Math.min(Math.max(h,0)/B.top,1):1):pull;   /* 宽度跟着一起收，不突然变窄 */
     if(calm){h=held?1:0;k=0;}
-    var d=Math.max(0,Math.min(h,1))*13+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pp,PULL)*.14;
-    d-=Math.min(Math.abs(vx)/600,1)*Math.min(d*.18,2.5);  /* 拉长时稍微变薄，像水量不变 */
+    var d=(h<0?h:Math.min(h,1))*13+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pp,PULL)*.14;
+    d-=Math.min(Math.abs(vx)/600,1)*Math.min(Math.max(d,0)*.18,2.5);  /* 拉长时稍微变薄，像水量不变 */
     var L=30+w+Math.max(-k,0)*2.2-Math.max(k,0)*.5, R=30+w+Math.max(k,0)*2.2-Math.max(-k,0)*.5, m=32+k;  /* 后侧拖长、前侧收紧 */
+    if(d<.4){L*=1.25;R*=1.25;}                        /* 往上凸时铺得更宽 */
     var c='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'S'+(32+R*.5)+' .5 '+(32+R)+' .5';
     st.setAttribute('d',c);
     carve(x,L,R,m,d);
     cover(x,L,R,m,d);
     bar.style.setProperty('--g0',(x-L+.5)+'px'); bar.style.setProperty('--g1',(x+R-.5)+'px');  /* 直线缺口跟着水滴走 */
-    mid.style.stopColor='color-mix(in srgb,#7d683f '+Math.round(Math.max(0,Math.min(h,1))*100)+'%,var(--line2))'; /* 弯得越深金色越明显 */
+    mid.style.stopColor='color-mix(in srgb,#7d683f '+Math.round(Math.min(h<0?-h/UPMAX:h,1)*100)+'%,var(--line2))'; /* 弯得越深金色越明显 */
     svg.style.transform='translateX('+(x-32)+'px)';
     svg.style.opacity=1;
     if(!B&&!held&&!scrub&&Math.abs(t-x)<.3&&Math.abs(vx)<3&&Math.abs(h)<.01&&Math.abs(vh)<.1&&Math.abs(k)<.3){h=vh=vx=k=vk=0;x=t;glide=false;svg.style.opacity=0;bar.style.removeProperty('--g0');bar.style.removeProperty('--g1');heal();if(fade){fade=false;x=null;}raf=0;return;}
@@ -9995,10 +10011,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   new MutationObserver(function(){fade=false;wake();}).observe(ind,{attributes:true,attributeFilter:['style']});
   bar.addEventListener('pointerdown',function(e){
     var el=e.target.closest('.tab'); if(!el||e.button>0)return;
-    held=el;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;dx=0;glide=false;tap=true;fade=false;B=null;wake();
+    held=el;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;lift=0;upBack=false;dx=0;glide=false;tap=true;fade=false;B=null;wake();
   },true);
   window.addEventListener('pointermove',function(e){
-    if(!held)return; pull=Math.max(0,e.clientY-y0); dx=e.clientX-x0;
+    if(!held)return; pull=Math.max(0,e.clientY-y0); lift=Math.max(0,y0-e.clientY); dx=e.clientX-x0;
     if(Math.abs(dx)>2)glide=true;   /* 松手后平滑归位，不瞬移 */
     wake();
   },true);
@@ -10006,12 +10022,13 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(!held)return;
     /* 松手时不在原标题上（或手势被打断）= 不点了 */
     var hit=e&&e.type==='pointerup'?document.elementFromPoint(e.clientX,e.clientY):null;
-    if(!bar.classList.contains('tab-scrubbing')&&!(hit&&held.contains(hit)))fade=true;
-    if(!calm&&e&&e.type==='pointerup'&&(bar.classList.contains('tab-scrubbing')||pull>=HARD)){  /* 普通点击不进回弹流程 */
+    if(!bar.classList.contains('tab-scrubbing')&&!(hit&&held.contains(hit))&&!(lift>FLAT&&e&&e.type==='pointerup'))fade=true;
+    upBack=lift>FLAT;
+    if(!calm&&e&&e.type==='pointerup'&&(bar.classList.contains('tab-scrubbing')||pull>=HARD)&&!upBack){  /* 普通点击不进回弹流程 */
       var drag=bar.classList.contains('tab-scrubbing'),on=document.elementFromPoint(e.clientX,e.clientY);
       B={s:0,pull:pull,bouncy:pull>=HARD,drag:drag,soft:drag&&!(on&&on.closest('.topbar .tab'))};   /* soft = 拖到空白处 */
     }
-    held=null;pull=0;dx=0;wake();
+    held=null;pull=0;lift=0;dx=0;wake();
   }
   ['pointerup','pointercancel','blur'].forEach(function(n){window.addEventListener(n,release,n!=='blur');});
   window.addEventListener('resize',wake); wake();
@@ -10042,7 +10059,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 @media (max-width:768px){
   :root{--mob-veil:rgba(22,21,19,.18)}
   .shell > .main,.mob-profile-header,.mob-details-slide{background:var(--mob-veil)}
-  #tabNotch{fill:var(--mob-veil)}
+  #tabNotch,#tabNotch .uf{fill:var(--mob-veil)}
   /* 背景的黄色降饱和：1 是原色，越小越灰 */
   /* 降饱和已在画布绘制时完成，不再套 CSS 滤镜 */
   /* Type 栏上方细线 + 右上角小方块：淡淡提亮 */
