@@ -2654,6 +2654,11 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
 @media (hover:hover){
   #p-blog .blog-post:hover{border-color:rgba(255,255,255,.18)}
 }
+/* 作品卡片：去掉外圈细线；图片自带同样的圆角，避免手机上图层提升时露出直角 */
+.gi,.gi1,.gi:hover,.gi1:hover{border:0 !important}
+.gi img,.gi1 img{border-radius:inherit}
+/* 图片在右、下多铺 1px（被卡片裁掉），盖住小数像素露出的底色细线 */
+.gi img,.gi1 img{width:calc(100% + 1px) !important;height:calc(100% + 1px) !important;max-width:none !important}
 </style>
 
 </head>
@@ -4023,6 +4028,7 @@ function _lbRestoreThumb(){
 var _lbTail = null;    // 飞回「落地交接」阶段的句柄：{ fade: 灯箱图淡出动画, th: 缩略图, timer: 延迟定时器 }
 function _lbCancelTail(){
   var t = _lbTail; if(!t) return; _lbTail = null;
+  if(t.drop){ t.drop(); t.drop = null; }
   if(t.timer){ clearTimeout(t.timer); t.timer = 0; }
   if(t.off){ t.off(); t.off = null; }
   if(t.thAnim){ try{ t.thAnim.cancel(); }catch(e){} t.thAnim = null; }
@@ -4216,7 +4222,117 @@ function _lbCanvasLayer(img, b){
   };
 }
 
+/* ══ 触屏设备：纯合成器飞行（只动 transform / opacity，主线程逐帧零工作）══
+   外框做非等比缩放当裁切窗，内层反向缩放抵消变形。缩略图被遮住的部分由外层平移窗口处理；
+   灯箱里放大过时返回 null，走原来的逐帧方案。 */
+function _lbDriveGPU(img, t, b, dir, dur){
+  if(!t || _lbFromTf || !img.animate || !img.naturalWidth) return null;
+  if(!matchMedia('(hover:none),(pointer:coarse)').matches) return null;
+  var w = _lbWindow(), a = _lbThumbRect(t.closest('.gi,.gi1') || t, b);   // 落点以卡片边框为准
+  if(a.width < 8 || a.height < 8) return null;
+  var VW = window.innerWidth, VH = window.innerHeight;
+  function cl(x, lo, hi){ return Math.max(lo, Math.min(hi, x)); }
+  // 缩略图端的可见窗口（被 tab 栏 / 边缘挡住的部分切掉）
+  var vl = cl(a.left, w.left, w.right), vr = cl(a.right, w.left, w.right),
+      vt = cl(a.top, w.top, w.bottom),  vb = cl(a.bottom, w.top, w.bottom);
+  var k1 = [], k2 = [], k3 = [], k4 = [], kr = [];
+  var meta = _lbMeta(t);
+  // 圆角：卡片端用卡片自己的圆角，灯箱端用大图圆角；除以缩放量，屏幕上看到的才是准的
+  var card = t.closest('.gi,.gi1');
+  if(card) meta.cardR = parseFloat(getComputedStyle(card).borderTopLeftRadius) || meta.cardR;
+  var endR = parseFloat(getComputedStyle(img).borderTopLeftRadius) || 10;
+  var k = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);
+  var cw = img.naturalWidth * k, ch = img.naturalHeight * k;
+  var X = b.left + (b.width - cw) / 2, Y = b.top + (b.height - ch) / 2;
+  var s = Math.max(a.width / cw, a.height / ch);
+  function frac(v){ return /%$/.test(v || '') ? parseFloat(v) / 100 : .5; }
+  var offX = (cw * s - a.width) * frac(meta.op[0]), offY = (ch * s - a.height) * frac(meta.op[1]);
+  var arc = Math.min(Math.hypot(a.left - X, a.top - Y) * _LB_ARC_K, _LB_ARC_MAX);
+  // 飞入途中就关闭：从当前进度往回飞，不先跳到大图位置
+  var re = window._lbResume; window._lbResume = null;
+  var u0 = (dir === 'out' && re && re.t === t && performance.now() - re.at < 200) ? re.u : 1;
+  var outer = [], inner = [], N = 36;
+  for(var i = 0; i <= N; i++){
+    var e = _lbEaseFn(i / N), u = dir === 'in' ? e : u0 * (1 - e);        // 0 = 缩略图，1 = 灯箱
+    var sx = _lbLerp(a.width, cw, u) / cw, sy = _lbLerp(a.height, ch, u) / ch, z = _lbLerp(s, 1, u);
+    var px = _lbLerp(a.left, X, u) - X, py = _lbLerp(a.top, Y, u) - Y - Math.sin(Math.PI * u) * arc;
+    // 遮挡窗只做平移（不缩放，所以插值精确、不变形）：一层切左上，一层切右下
+    var L = _lbLerp(vl, 0, u), T = _lbLerp(vt, 0, u), R = _lbLerp(vr, VW, u) - VW, B = _lbLerp(vb, VH, u) - VH;
+    function tr(x, y){ return { transform: 'translate3d(' + x + 'px,' + y + 'px,0)' }; }
+    k1.push(tr(L, T)); k2.push(tr(-L, -T)); k3.push(tr(R, B)); k4.push(tr(-R, -B));
+    var rad = _lbLerp(meta.cardR, endR, u);
+    kr.push({ borderRadius: (rad / sx) + 'px / ' + (rad / sy) + 'px' });
+    outer.push({ transform: 'translate3d(' + px + 'px,' + py + 'px,0) scale(' + sx + ',' + sy + ')' });
+    inner.push({ transform: 'translate3d(' + (-_lbLerp(offX, 0, u) / sx) + 'px,' + (-_lbLerp(offY, 0, u) / sy) + 'px,0) scale(' + (z / sx) + ',' + (z / sy) + ')' });
+  }
+  var size = 'position:absolute;left:0;top:0;width:' + cw + 'px;height:' + ch + 'px;';
+  var box = document.createElement('div'), mov = document.createElement('div');
+  box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = 'position:absolute;left:' + X + 'px;top:' + Y + 'px;width:' + cw + 'px;height:' + ch + 'px;overflow:hidden;transform-origin:0 0;will-change:transform;border-radius:' + (getComputedStyle(img).borderRadius || '10px');
+  mov.style.cssText = size + 'transform-origin:0 0;will-change:transform;';
+  function copy(filter){
+    var c = new Image(); c.decoding = 'sync'; c.alt = ''; c.src = img.currentSrc || img.src;
+    c.setAttribute('style', size.replace(/;/g, ' !important;') + 'max-width:none !important;max-height:none !important;margin:0 !important;visibility:visible !important;box-shadow:none !important;');
+    if(filter) c.style.filter = filter;
+    mov.appendChild(c); return c;
+  }
+  copy('');
+  var tf = dir === 'in' ? meta.filter : (meta.rest || meta.filter);
+  var dim = tf && tf !== 'none' ? copy(tf) : null;     // 暗色调副本：滤镜只栅格化一次，之后只淡入淡出
+  box.appendChild(mov);
+  var wins = [0, 1, 2, 3].map(function(n){
+    var d = document.createElement('div');
+    d.style.cssText = 'position:absolute;left:0;top:0;width:' + VW + 'px;height:' + VH + 'px;will-change:transform;' + (n % 2 ? '' : 'overflow:hidden;');
+    return d;
+  });
+  wins[0].style.position = 'fixed'; wins[0].style.zIndex = '3'; wins[0].style.pointerEvents = 'none';
+  wins[0].setAttribute('aria-hidden', 'true');
+  wins[0].appendChild(wins[1]); wins[1].appendChild(wins[2]); wins[2].appendChild(wins[3]); wins[3].appendChild(box);
+  document.getElementById('lb').appendChild(wins[0]);
+  var prevOp = img.style.opacity; img.style.opacity = '0.001';
+
+  function stop(ev){ if(ev.cancelable) ev.preventDefault(); }
+  var lock = { passive: false, capture: true };
+  window.addEventListener('wheel', stop, lock); window.addEventListener('touchmove', stop, lock);
+  function unlock(){ window.removeEventListener('wheel', stop, lock); window.removeEventListener('touchmove', stop, lock); }
+
+  var opt = { duration: dur, easing: 'linear', fill: 'both' };     // 缓动已经算进关键帧
+  var anims = [box.animate(outer, opt), mov.animate(inner, opt)];
+  [k1, k2, k3, k4].forEach(function(kf, n){ anims.push(wins[n].animate(kf, opt)); });
+  anims.push(box.animate(kr, opt));      // 单独一条动画，不拖累 transform 走合成器
+  if(dim) anims.push(dim.animate(dir === 'in' ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1 - u0 }, { opacity: 1 }], { duration: dur, easing: _LB_EASE, fill: 'both' }));
+
+  var h = { playState: 'running', onfinish: null, effect: null, _dead: false };
+  function remove(){ if(wins[0].parentNode) wins[0].parentNode.removeChild(wins[0]); }
+  h.cancel = function(){
+    if(h._dead) return; h._dead = true;
+    var done = h.playState === 'finished';
+    if(!done && dir === 'in') window._lbResume = { t: t, at: performance.now(),
+      u: _lbEaseFn(Math.min(1, (anims[0].currentTime || 0) / dur)) };
+    anims.forEach(function(x){ if(!done) x.cancel(); });
+    unlock(); h.playState = 'idle';
+    img.style.opacity = (done && dir === 'out') ? '0' : prevOp; img.style.transform = ''; img.style.clipPath = ''; img.style.filter = '';
+    document.getElementById('lbImgBox').style.clipPath = '';
+    // 飞入落地：等真图画出来两帧后再撤副本，避免闪一下
+    if(done && dir === 'in') requestAnimationFrame(function(){ requestAnimationFrame(remove); });
+    else remove();
+  };
+  anims[0].onfinish = function(){
+    if(h._dead) return;
+    h.playState = 'finished'; unlock();
+    if(dir === 'out'){            // 不换回灯箱原图：飞行层停在卡片上，由收尾逻辑直接淡出它
+      img.style.opacity = '0';
+      h.layer = wins[0];
+    }
+    if(h.onfinish) h.onfinish.call(h);
+  };
+  return h;
+}
+
 function _lbDrive(img, t, b, dir, dur){
+  var gpu = null;
+  try{ gpu = _lbDriveGPU(img, t, b, dir, dur); }catch(e){ console.error(e); }   // 出错就退回逐帧方案，绝不卡住灯箱
+  if(gpu) return gpu;
   var box  = document.getElementById('lbImgBox');
   var meta = _lbMeta(t);                              // 静态样式只读一次
   // 飞行期间不变的矩形：只量一次
@@ -4543,7 +4659,8 @@ function _lbFlyOut(){
            ④ 整个交接期间保持 _lbFlying=true：滚动模糊 / 标题压缩等主线程任务继续让路，
               不会在淡入的同时抢帧；交接完成后才恢复 */
         var th = _lbThumb, IN = 180, OUT = 170, OVERLAP = 60;
-        var tail = _lbTail = { fade: null, th: th, timer: 0, thAnim: null, off: null };
+        var tail = _lbTail = { fade: null, th: th, timer: 0, thAnim: null, off: null,
+          drop: function(){ try{ anim.cancel(); }catch(e){} } };
         var restF = 'none';
         if(th){
           var tm = _lbMeta(th);
@@ -4596,7 +4713,7 @@ function _lbFlyOut(){
           tail.timer = 0;
           if(_lbTail !== tail) return;               // 期间被取消（又打开了灯箱）
           try{
-            fadeAnim = img.animate([{ opacity: 1 }, { opacity: 0 }],
+            fadeAnim = (anim.layer || img).animate([{ opacity: 1 }, { opacity: 0 }],
                                    { duration: OUT, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
             tail.fade = fadeAnim;
             fadeAnim.onfinish = function(){ _finish(); };
@@ -6742,8 +6859,7 @@ window.applyBlogCollapse = function(root){
     });
 
     card.addEventListener('mousemove', function(e){
-      if(window._lbOpen || window._lbFlying) return;
-    if(!bounds) bounds = card.getBoundingClientRect();
+      if(!bounds) bounds = card.getBoundingClientRect();
       var x = (e.clientX - bounds.left)  / bounds.width  - 0.5;
       var y = (e.clientY - bounds.top)   / bounds.height - 0.5;
 
