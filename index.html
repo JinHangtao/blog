@@ -9587,9 +9587,14 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   .works-grid{grid-template-columns:1fr 1fr;gap:8px}
   .works-card span{font-size:.9rem;padding:26px 10px 9px}
 }
+/* 手机 / 平板：Works 分类栏未选中的字压暗 */
+@media (max-width:768px),(pointer:coarse){
+  .subtab,.topbar .subtab{color:#827d77}
+  .subtab.on,.topbar .subtab.on{color:var(--gold)}
+}
 /* 手机 / 平板横屏：只放大 Works 子栏目标题 */
 @media (orientation:landscape) and (pointer:coarse){
-  .subtab,.topbar .subtab{font-size:.72rem;letter-spacing:.18em;color:#969188}
+  .subtab,.topbar .subtab{font-size:.72rem;letter-spacing:.18em;color:#827d77}
   .subtab.on,.topbar .subtab.on{color:var(--gold)}
   html[data-jh-lang="zh"] .subtab,html[data-jh-lang="zh"] .topbar .subtab{font-size:.92rem;letter-spacing:.1em}
 }
