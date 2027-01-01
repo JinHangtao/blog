@@ -2654,6 +2654,9 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
 @media (hover:hover){
   #p-blog .blog-post:hover{border-color:rgba(255,255,255,.18)}
 }
+/* 作品卡片：去掉外圈细线；图片自带同样的圆角，避免手机上图层提升时露出直角 */
+.gi,.gi1,.gi:hover,.gi1:hover{border:0 !important}
+.gi img,.gi1 img{border-radius:inherit}
 </style>
 
 </head>
@@ -4229,7 +4232,11 @@ function _lbDriveGPU(img, t, b, dir, dur){
   // 缩略图端的可见窗口（被 tab 栏 / 边缘挡住的部分切掉）
   var vl = cl(a.left, w.left, w.right), vr = cl(a.right, w.left, w.right),
       vt = cl(a.top, w.top, w.bottom),  vb = cl(a.bottom, w.top, w.bottom);
-  var k1 = [], k2 = [], k3 = [], k4 = [];
+  var k1 = [], k2 = [], k3 = [], k4 = [], kr = [];
+  // 圆角：卡片端用卡片自己的圆角，灯箱端用大图圆角；除以缩放量，屏幕上看到的才是准的
+  var card = t.closest('.gi,.gi1');
+  if(card) meta.cardR = parseFloat(getComputedStyle(card).borderTopLeftRadius) || meta.cardR;
+  var endR = parseFloat(getComputedStyle(img).borderTopLeftRadius) || 10;
   var meta = _lbMeta(t);
   var k = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);
   var cw = img.naturalWidth * k, ch = img.naturalHeight * k;
@@ -4250,6 +4257,8 @@ function _lbDriveGPU(img, t, b, dir, dur){
     var L = _lbLerp(vl, 0, u), T = _lbLerp(vt, 0, u), R = _lbLerp(vr, VW, u) - VW, B = _lbLerp(vb, VH, u) - VH;
     function tr(x, y){ return { transform: 'translate3d(' + x + 'px,' + y + 'px,0)' }; }
     k1.push(tr(L, T)); k2.push(tr(-L, -T)); k3.push(tr(R, B)); k4.push(tr(-R, -B));
+    var rad = _lbLerp(meta.cardR, endR, u);
+    kr.push({ borderRadius: (rad / sx) + 'px / ' + (rad / sy) + 'px' });
     outer.push({ transform: 'translate3d(' + px + 'px,' + py + 'px,0) scale(' + sx + ',' + sy + ')' });
     inner.push({ transform: 'translate3d(' + (-_lbLerp(offX, 0, u) / sx) + 'px,' + (-_lbLerp(offY, 0, u) / sy) + 'px,0) scale(' + (z / sx) + ',' + (z / sy) + ')' });
   }
@@ -4287,6 +4296,7 @@ function _lbDriveGPU(img, t, b, dir, dur){
   var opt = { duration: dur, easing: 'linear', fill: 'both' };     // 缓动已经算进关键帧
   var anims = [box.animate(outer, opt), mov.animate(inner, opt)];
   [k1, k2, k3, k4].forEach(function(kf, n){ anims.push(wins[n].animate(kf, opt)); });
+  anims.push(box.animate(kr, opt));      // 单独一条动画，不拖累 transform 走合成器
   if(dim) anims.push(dim.animate(dir === 'in' ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1 - u0 }, { opacity: 1 }], { duration: dur, easing: _LB_EASE, fill: 'both' }));
 
   var h = { playState: 'running', onfinish: null, effect: null, _dead: false };
