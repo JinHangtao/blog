@@ -4028,6 +4028,7 @@ function _lbRestoreThumb(){
 var _lbTail = null;    // 飞回「落地交接」阶段的句柄：{ fade: 灯箱图淡出动画, th: 缩略图, timer: 延迟定时器 }
 function _lbCancelTail(){
   var t = _lbTail; if(!t) return; _lbTail = null;
+  if(t.drop){ t.drop(); t.drop = null; }
   if(t.timer){ clearTimeout(t.timer); t.timer = 0; }
   if(t.off){ t.off(); t.off = null; }
   if(t.thAnim){ try{ t.thAnim.cancel(); }catch(e){} t.thAnim = null; }
@@ -4227,7 +4228,7 @@ function _lbCanvasLayer(img, b){
 function _lbDriveGPU(img, t, b, dir, dur){
   if(!t || _lbFromTf || !img.animate || !img.naturalWidth) return null;
   if(!matchMedia('(hover:none),(pointer:coarse)').matches) return null;
-  var w = _lbWindow(), a = _lbThumbRect(t, b);
+  var w = _lbWindow(), a = _lbThumbRect(t.closest('.gi,.gi1') || t, b);   // 落点以卡片边框为准
   if(a.width < 8 || a.height < 8) return null;
   var VW = window.innerWidth, VH = window.innerHeight;
   function cl(x, lo, hi){ return Math.max(lo, Math.min(hi, x)); }
@@ -4310,7 +4311,7 @@ function _lbDriveGPU(img, t, b, dir, dur){
       u: _lbEaseFn(Math.min(1, (anims[0].currentTime || 0) / dur)) };
     anims.forEach(function(x){ if(!done) x.cancel(); });
     unlock(); h.playState = 'idle';
-    img.style.opacity = prevOp; img.style.transform = ''; img.style.clipPath = ''; img.style.filter = '';
+    img.style.opacity = (done && dir === 'out') ? '0' : prevOp; img.style.transform = ''; img.style.clipPath = ''; img.style.filter = '';
     document.getElementById('lbImgBox').style.clipPath = '';
     // 飞入落地：等真图画出来两帧后再撤副本，避免闪一下
     if(done && dir === 'in') requestAnimationFrame(function(){ requestAnimationFrame(remove); });
@@ -4319,16 +4320,9 @@ function _lbDriveGPU(img, t, b, dir, dur){
   anims[0].onfinish = function(){
     if(h._dead) return;
     h.playState = 'finished'; unlock();
-    if(dir === 'out'){            // 把终点姿态交给真图，接原有的淡出交接
-      var P = _lbPose(t, b, a, meta);
-      img.style.transition = 'none';
-      img.style.transform = P.transform; img.style.clipPath = P.clip; img.style.filter = tf === 'none' ? '' : tf;
-      img.style.opacity = prevOp;
-      if(vl > a.left + .5 || vr < a.right - .5 || vt > a.top + .5 || vb < a.bottom - .5){
-        var bx = document.getElementById('lbImgBox'), r = bx.getBoundingClientRect();
-        bx.style.clipPath = 'inset(' + (vt - r.top) + 'px ' + (r.right - vr) + 'px ' + (r.bottom - vb) + 'px ' + (vl - r.left) + 'px)';
-      }
-      remove();
+    if(dir === 'out'){            // 不换回灯箱原图：飞行层停在卡片上，由收尾逻辑直接淡出它
+      img.style.opacity = '0';
+      h.layer = wins[0];
     }
     if(h.onfinish) h.onfinish.call(h);
   };
@@ -4665,7 +4659,8 @@ function _lbFlyOut(){
            ④ 整个交接期间保持 _lbFlying=true：滚动模糊 / 标题压缩等主线程任务继续让路，
               不会在淡入的同时抢帧；交接完成后才恢复 */
         var th = _lbThumb, IN = 180, OUT = 170, OVERLAP = 60;
-        var tail = _lbTail = { fade: null, th: th, timer: 0, thAnim: null, off: null };
+        var tail = _lbTail = { fade: null, th: th, timer: 0, thAnim: null, off: null,
+          drop: function(){ try{ anim.cancel(); }catch(e){} } };
         var restF = 'none';
         if(th){
           var tm = _lbMeta(th);
@@ -4718,7 +4713,7 @@ function _lbFlyOut(){
           tail.timer = 0;
           if(_lbTail !== tail) return;               // 期间被取消（又打开了灯箱）
           try{
-            fadeAnim = img.animate([{ opacity: 1 }, { opacity: 0 }],
+            fadeAnim = (anim.layer || img).animate([{ opacity: 1 }, { opacity: 0 }],
                                    { duration: OUT, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
             tail.fade = fadeAnim;
             fadeAnim.onfinish = function(){ _finish(); };
