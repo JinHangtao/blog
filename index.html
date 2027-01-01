@@ -2657,6 +2657,10 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
 /* 作品卡片：去掉外圈细线；图片自带同样的圆角，避免手机上图层提升时露出直角 */
 .gi,.gi1,.gi:hover,.gi1:hover{border:0 !important}
 .gi img,.gi1 img{border-radius:inherit}
+/* 触屏点过卡片后 :hover 会粘住（渐变罩、标题、光晕留在卡片上），关掉，保证关闭灯箱后和点开前一致 */
+@media (hover:none){
+  .gi:hover::after,.gi1:hover::after,.gi:hover .gi-glow,.gi1:hover .gi1-glow,.gi:hover .gi-info,.gi1:hover .gi1-info{opacity:0}
+}
 /* 图片在右、下多铺 1px（被卡片裁掉），盖住小数像素露出的底色细线 */
 .gi img,.gi1 img{width:calc(100% + 1px) !important;height:calc(100% + 1px) !important;max-width:none !important}
 </style>
@@ -4244,9 +4248,21 @@ function _lbDriveGPU(img, t, b, dir, dur){
   var k = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);
   var cw = img.naturalWidth * k, ch = img.naturalHeight * k;
   var X = b.left + (b.width - cw) / 2, Y = b.top + (b.height - ch) / 2;
-  var s = Math.max(a.width / cw, a.height / ch);
+  // 缩放和裁切按缩略图【自己的盒子】算（它比卡片多铺 1px），卡片边框只负责裁切，落地时内容才能逐像素对齐
+  // 静态图片渲染时会对齐到物理像素，终点矩形用同样的取整
+  var D = window.devicePixelRatio || 1;
+  function snap(r){
+    var l = Math.round(r.left * D) / D, tp = Math.round(r.top * D) / D,
+        rt = Math.round(r.right * D) / D, bt = Math.round(r.bottom * D) / D;
+    return { left: l, top: tp, right: rt, bottom: bt, width: rt - l, height: bt - tp };
+  }
+  var raw = card ? card.getBoundingClientRect() : t.getBoundingClientRect();
+  var ir = snap(t.getBoundingClientRect()), cr = snap(raw), sn = snap(a);
+  a = sn;
+  var s = Math.max(ir.width / cw, ir.height / ch);
   function frac(v){ return /%$/.test(v || '') ? parseFloat(v) / 100 : .5; }
-  var offX = (cw * s - a.width) * frac(meta.op[0]), offY = (ch * s - a.height) * frac(meta.op[1]);
+  var offX = (cw * s - ir.width) * frac(meta.op[0]) + (cr.left - ir.left),
+      offY = (ch * s - ir.height) * frac(meta.op[1]) + (cr.top - ir.top);
   var arc = Math.min(Math.hypot(a.left - X, a.top - Y) * _LB_ARC_K, _LB_ARC_MAX);
   // 飞入途中就关闭：从当前进度往回飞，不先跳到大图位置
   var re = window._lbResume; window._lbResume = null;
@@ -4255,7 +4271,7 @@ function _lbDriveGPU(img, t, b, dir, dur){
   for(var i = 0; i <= N; i++){
     var e = _lbEaseFn(i / N), u = dir === 'in' ? e : u0 * (1 - e);        // 0 = 缩略图，1 = 灯箱
     var sx = _lbLerp(a.width, cw, u) / cw, sy = _lbLerp(a.height, ch, u) / ch, z = _lbLerp(s, 1, u);
-    var px = _lbLerp(a.left, X, u) - X, py = _lbLerp(a.top, Y, u) - Y - Math.sin(Math.PI * u) * arc;
+    var px = _lbLerp(a.left, X, u), py = _lbLerp(a.top, Y, u) - Math.sin(Math.PI * u) * arc;   // 相对视口的绝对坐标
     // 遮挡窗只做平移（不缩放，所以插值精确、不变形）：一层切左上，一层切右下
     var L = _lbLerp(vl, 0, u), T = _lbLerp(vt, 0, u), R = _lbLerp(vr, VW, u) - VW, B = _lbLerp(vb, VH, u) - VH;
     function tr(x, y){ return { transform: 'translate3d(' + x + 'px,' + y + 'px,0)' }; }
@@ -4268,7 +4284,7 @@ function _lbDriveGPU(img, t, b, dir, dur){
   var size = 'position:absolute;left:0;top:0;width:' + cw + 'px;height:' + ch + 'px;';
   var box = document.createElement('div'), mov = document.createElement('div');
   box.setAttribute('aria-hidden', 'true');
-  box.style.cssText = 'position:absolute;left:' + X + 'px;top:' + Y + 'px;width:' + cw + 'px;height:' + ch + 'px;overflow:hidden;transform-origin:0 0;will-change:transform;border-radius:' + (getComputedStyle(img).borderRadius || '10px');
+  box.style.cssText = 'position:absolute;left:0;top:0;width:' + cw + 'px;height:' + ch + 'px;overflow:hidden;transform-origin:0 0;will-change:transform;border-radius:' + (getComputedStyle(img).borderRadius || '10px');
   mov.style.cssText = size + 'transform-origin:0 0;will-change:transform;';
   function copy(filter){
     var c = new Image(); c.decoding = 'sync'; c.alt = ''; c.src = img.currentSrc || img.src;
@@ -4280,6 +4296,13 @@ function _lbDriveGPU(img, t, b, dir, dur){
   var tf = dir === 'in' ? meta.filter : (meta.rest || meta.filter);
   var dim = tf && tf !== 'none' ? copy(tf) : null;     // 暗色调副本：滤镜只栅格化一次，之后只淡入淡出
   box.appendChild(mov);
+  // 平板上卡片的暗色罩盖在图片上面（手机上被图片盖住）：盖得住时飞行层也要带上，否则落地瞬间会变暗一下
+  var veil = null, vs = card ? getComputedStyle(card, '::before') : null;
+  if(vs && vs.content !== 'none' && getComputedStyle(t).willChange.indexOf('transform') < 0){
+    veil = document.createElement('div');
+    veil.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;background:' + vs.backgroundColor;
+    box.appendChild(veil);
+  }
   var wins = [0, 1, 2, 3].map(function(n){
     var d = document.createElement('div');
     d.style.cssText = 'position:absolute;left:0;top:0;width:' + VW + 'px;height:' + VH + 'px;will-change:transform;' + (n % 2 ? '' : 'overflow:hidden;');
@@ -4301,6 +4324,8 @@ function _lbDriveGPU(img, t, b, dir, dur){
   [k1, k2, k3, k4].forEach(function(kf, n){ anims.push(wins[n].animate(kf, opt)); });
   anims.push(box.animate(kr, opt));      // 单独一条动画，不拖累 transform 走合成器
   if(dim) anims.push(dim.animate(dir === 'in' ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1 - u0 }, { opacity: 1 }], { duration: dur, easing: _LB_EASE, fill: 'both' }));
+
+  if(veil) anims.push(veil.animate(dir === 'in' ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1 - u0 }, { opacity: 1 }], { duration: dur, easing: _LB_EASE, fill: 'both' }));
 
   var h = { playState: 'running', onfinish: null, effect: null, _dead: false };
   function remove(){ if(wins[0].parentNode) wins[0].parentNode.removeChild(wins[0]); }
@@ -4658,6 +4683,22 @@ function _lbFlyOut(){
               （飞行图是高分辨率大图缩放而来，与缩略图的栅格化有亚像素差，硬切会有一次细微「跳」）
            ④ 整个交接期间保持 _lbFlying=true：滚动模糊 / 标题压缩等主线程任务继续让路，
               不会在淡入的同时抢帧；交接完成后才恢复 */
+        if(anim.layer){
+          /* 触屏：飞行层落地时已和卡片对齐。直接把原缩略图放回它下面（不改它的任何样式，
+             不做透明度 / 图层切换），等它画出来两帧后撤掉飞行层 —— 前后就是同一张卡片。 */
+          var swap = _lbTail = { fade: null, th: null, timer: 0, thAnim: null, off: null,
+            drop: function(){ try{ anim.cancel(); }catch(e){} } };
+          _lbRestoreThumb();
+          requestAnimationFrame(function(){ requestAnimationFrame(function(){
+            if(_lbTail !== swap) return;
+            _lbTail = null;
+            img.style.visibility = 'hidden';
+            try{ anim.cancel(); }catch(e){}
+            _lbAnimBox = null; _lbFromTf = '';
+            _lbFlyState(false);
+          }); });
+          return;
+        }
         var th = _lbThumb, IN = 180, OUT = 170, OVERLAP = 60;
         var tail = _lbTail = { fade: null, th: th, timer: 0, thAnim: null, off: null,
           drop: function(){ try{ anim.cancel(); }catch(e){} } };
