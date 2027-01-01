@@ -9240,7 +9240,7 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     if(S.phase==='armed'){ finalize(); return; }
     if(S.phase!=='drag') return;
     var list=S.list, c=S.g.c;
-    var t=list[nearest(c,S.fx!=null?S.fx:S.pos)];                       /* 松手在哪就选哪个 */
+    var t=S.lock?S.tab:list[nearest(c,S.fx!=null?S.fx:S.pos)];                       /* 松手在哪就选哪个 */
     S.phase='settle'; S.target=t; suppressUntil=Date.now()+450;
     var id=idOf(t);
     if(t!==S.orig && id && typeof show==='function'){
@@ -9276,6 +9276,12 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
   window.addEventListener('pointermove',function(e){
     if(!S||e.pointerId!==S.pid) return;
     S.cx=e.clientX;
+    if(!S.mouse && window.matchMedia('(max-width:768px)').matches){
+      var mx=e.clientX-S.x0, my=e.clientY-S.y0;
+      if(!S.dir && Math.hypot(mx,my)>=10) S.dir=Math.abs(my)>=Math.abs(mx)*0.8?'v':'h';
+      if(S.dir==='v' && my>0){ S.lock=true; clearTimeout(S.timer); }   /* 起手往下：不管拉多远、多久，都锁在按住的标题 */
+      if(S.lock) S.cx=S.x0;
+    }
     if(S.phase!=='armed') return;
     var dx=Math.abs(e.clientX-S.x0), dy=Math.abs(e.clientY-S.y0);
     /* 往下偏不再取消手势（下拉水滴时本来就会往下走），横向移动够了就开始切换 */
@@ -9960,7 +9966,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(held){                                          /* 按住时只跟手指：按下的标题中心 + 手指位移 */
       var list=bar.querySelectorAll('.tab');
       function mid_(t){return t.offsetLeft+t.offsetWidth/2-(parseFloat(getComputedStyle(t).letterSpacing)||0)/2;}
-      var ox_=(vdir==='v'&&!bar.classList.contains('tab-scrubbing'))?0:dx;   /* 竖划时水滴不左右跑 */
+      var ox_=(PHONE.matches&&vdir==='v'&&pull>0)?0:dx;   /* 竖划时水滴不左右跑 */
       return Math.max(mid_(list[0]),Math.min(mid_(held)+ox_+bar.scrollLeft-sl0,mid_(list[list.length-1])));
     }
     var r=ind.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;
