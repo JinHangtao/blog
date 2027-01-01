@@ -9123,6 +9123,8 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
   var GLIDE=48, K=196, ZETA=1, C=2*ZETA*Math.sqrt(K), H=1/240, M=0.6;
   var GOLD_IMG='linear-gradient(to right, var(--gold) 33.33%, var(--fg-d) 66.67%)';
   var S=null, suppressUntil=0;
+  var LIFT_MS=50, HYS=10;   /* 手机：抬手前多少毫秒的位置算数；越过两标题中点多少 px 才换 */
+  function onPhone(){ return S && !S.mouse && window.matchMedia('(max-width:768px)').matches; }
 
   function tabList(){ return [].slice.call(bar.querySelectorAll('.tab')); }
   function idOf(t){ var m=(t.getAttribute('onclick')||'').match(/show\('([^']+)'/); return m?m[1]:null; }
@@ -9187,7 +9189,8 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
       else if(S.cx>r.right-EDGE) v=Math.pow((S.cx-(r.right-EDGE))/EDGE,2)*16;
       if(v && fresh){ S.sl+=v; bar.scrollLeft=S.sl; S.sl=bar.scrollLeft; }
       var fx=S.cx-S.grab-r.left-bar.clientLeft+S.sl; S.fx=fx;
-      var ni=nearest(c,fx); if(ni!==S.near){ if(S.near!=null) vib(4); S.near=ni; }
+      var ni=nearest(c,fx); if(S.near==null) S.near=ni;
+      else if(ni!==S.near && Math.abs(fx-c[S.near])-Math.abs(fx-c[ni])>(onPhone()?HYS*2:0)){ vib(4); S.near=ni; }
       target=Math.max(c[0],Math.min(fx,c[n-1]));
     } else {
       target=c[list.indexOf(S.target)];
@@ -9240,7 +9243,15 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     if(S.phase==='armed'){ finalize(); return; }
     if(S.phase!=='drag') return;
     var list=S.list, c=S.g.c;
-    var t=S.lock?S.tab:list[nearest(c,S.fx!=null?S.fx:S.pos)];                       /* 松手在哪就选哪个 */
+    var rx=S.fx!=null?S.fx:S.pos, pick;
+    if(onPhone() && S.hist && S.fx!=null){             /* 忽略抬手瞬间指肚的滚动 */
+      var cut=performance.now()-LIFT_MS, px=S.hist[0][1];
+      for(var h=0;h<S.hist.length && S.hist[h][0]<=cut;h++) px=S.hist[h][1];
+      rx=S.fx+(px-S.cx);
+    }
+    pick=nearest(c,rx);
+    if(onPhone() && S.near!=null && Math.abs(rx-c[S.near])-Math.abs(rx-c[pick])<=HYS*2) pick=S.near;
+    var t=S.lock?S.tab:list[pick];                       /* 松手在哪就选哪个 */
     S.phase='settle'; S.target=t; suppressUntil=Date.now()+450;
     var id=idOf(t);
     if(t!==S.orig && id && typeof show==='function'){
@@ -9289,6 +9300,8 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
         } else S.cx=S.x0;
       }
     }
+    (S.hist||(S.hist=[[0,S.x0]])).push([performance.now(),S.cx]);
+    if(S.hist.length>40) S.hist.shift();
     if(S.phase!=='armed') return;
     var dx=Math.abs(e.clientX-S.x0), dy=Math.abs(e.clientY-S.y0);
     /* 往下偏不再取消手势（下拉水滴时本来就会往下走），横向移动够了就开始切换 */
