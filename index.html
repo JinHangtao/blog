@@ -350,6 +350,10 @@ html{scroll-behavior:auto}
 /* 大屏自适应：视口 ≤1600px 时保持 16px（13/14 寸笔记本不变），
    超过后随宽度平滑放大，约 2560px 宽时≈22px，上限 28px。所有 rem 字号和尺寸一起等比放大 */
 html{font-size:clamp(100%, calc(100% + (100vw - 1600px) * .0004), 175%)}
+/* 电脑端和横屏：整体放大一点，想调大小改 104% / 179% */
+@media (min-width:769px) and (hover:hover) and (pointer:fine), (orientation:landscape) and (pointer:coarse){
+  html{font-size:clamp(104%, calc(104% + (100vw - 1600px) * .0004), 179%)}
+}
 @media(hover:hover){html{scroll-behavior:smooth}}
 body{
   background:var(--bg);
