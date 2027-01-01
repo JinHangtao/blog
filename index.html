@@ -9279,8 +9279,15 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     if(!S.mouse && window.matchMedia('(max-width:768px)').matches){
       var mx=e.clientX-S.x0, my=e.clientY-S.y0;
       if(!S.dir && Math.hypot(mx,my)>=10) S.dir=Math.abs(my)>=Math.abs(mx)*0.8?'v':'h';
-      if(S.dir==='v' && my>0){ S.lock=true; clearTimeout(S.timer); }   /* 起手往下：不管拉多远、多久，都锁在按住的标题 */
-      if(S.lock) S.cx=S.x0;
+      if(S.dir==='v' && my>0 && !S.free && !S.lock){ S.lock=true; S.ax=e.clientX; S.ay=e.clientY; clearTimeout(S.timer); }
+      if(S.lock){                                    /* 往下拉时先忽略横向小偏移；明确横着拖了就放开 */
+        if(Math.abs(e.clientY-S.ay)>=12){ S.ax=e.clientX; S.ay=e.clientY; }   /* 还在上下走：偏移不算数 */
+        if(Math.abs(e.clientX-S.ax)>=24){
+          S.lock=false; S.free=true;
+          bar._shift=mx; S.grab+=mx;                 /* 从按住的标题接着走，不突然跳 */
+          begin();
+        } else S.cx=S.x0;
+      }
     }
     if(S.phase!=='armed') return;
     var dx=Math.abs(e.clientX-S.x0), dy=Math.abs(e.clientY-S.y0);
@@ -9966,7 +9973,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(held){                                          /* 按住时只跟手指：按下的标题中心 + 手指位移 */
       var list=bar.querySelectorAll('.tab');
       function mid_(t){return t.offsetLeft+t.offsetWidth/2-(parseFloat(getComputedStyle(t).letterSpacing)||0)/2;}
-      var ox_=(PHONE.matches&&vdir==='v'&&pull>0)?0:dx;   /* 竖划时水滴不左右跑 */
+      var ox_=!(PHONE.matches&&vdir==='v'&&pull>0)?dx:(bar.classList.contains('tab-scrubbing')?dx-(bar._shift||0):0);   /* 竖划时水滴不左右跑 */
       return Math.max(mid_(list[0]),Math.min(mid_(held)+ox_+bar.scrollLeft-sl0,mid_(list[list.length-1])));
     }
     var r=ind.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;
@@ -10038,7 +10045,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   new MutationObserver(function(){fade=false;wake();}).observe(ind,{attributes:true,attributeFilter:['style']});
   bar.addEventListener('pointerdown',function(e){
     var el=e.target.closest('.tab'); if(!el||e.button>0)return;
-    held=el;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;lift=0;upBack=false;vdir='';dx=0;glide=false;tap=true;fade=false;B=null;wake();
+    held=el;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;lift=0;upBack=false;vdir='';bar._shift=0;dx=0;glide=false;tap=true;fade=false;B=null;wake();
   },true);
   window.addEventListener('pointermove',function(e){
     if(!held)return; pull=Math.max(0,e.clientY-y0); lift=Math.max(0,y0-e.clientY); dx=e.clientX-x0;
