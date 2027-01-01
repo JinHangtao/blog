@@ -4233,11 +4233,11 @@ function _lbDriveGPU(img, t, b, dir, dur){
   var vl = cl(a.left, w.left, w.right), vr = cl(a.right, w.left, w.right),
       vt = cl(a.top, w.top, w.bottom),  vb = cl(a.bottom, w.top, w.bottom);
   var k1 = [], k2 = [], k3 = [], k4 = [], kr = [];
+  var meta = _lbMeta(t);
   // 圆角：卡片端用卡片自己的圆角，灯箱端用大图圆角；除以缩放量，屏幕上看到的才是准的
   var card = t.closest('.gi,.gi1');
   if(card) meta.cardR = parseFloat(getComputedStyle(card).borderTopLeftRadius) || meta.cardR;
   var endR = parseFloat(getComputedStyle(img).borderTopLeftRadius) || 10;
-  var meta = _lbMeta(t);
   var k = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);
   var cw = img.naturalWidth * k, ch = img.naturalHeight * k;
   var X = b.left + (b.width - cw) / 2, Y = b.top + (b.height - ch) / 2;
@@ -4334,7 +4334,8 @@ function _lbDriveGPU(img, t, b, dir, dur){
 }
 
 function _lbDrive(img, t, b, dir, dur){
-  var gpu = _lbDriveGPU(img, t, b, dir, dur);
+  var gpu = null;
+  try{ gpu = _lbDriveGPU(img, t, b, dir, dur); }catch(e){ console.error(e); }   // 出错就退回逐帧方案，绝不卡住灯箱
   if(gpu) return gpu;
   var box  = document.getElementById('lbImgBox');
   var meta = _lbMeta(t);                              // 静态样式只读一次
