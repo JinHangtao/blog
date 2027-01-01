@@ -4216,7 +4216,85 @@ function _lbCanvasLayer(img, b){
   };
 }
 
+/* ══ 触屏设备：纯合成器飞行（只动 transform / opacity，主线程逐帧零工作）══
+   外框做非等比缩放当裁切窗，内层反向缩放抵消变形。缩略图被遮住一部分、
+   或灯箱里放大过时返回 null，走原来的逐帧方案。 */
+function _lbDriveGPU(img, t, b, dir, dur){
+  if(!t || _lbFromTf || !img.animate || !img.naturalWidth) return null;
+  if(!matchMedia('(hover:none),(pointer:coarse)').matches) return null;
+  var a = t.getBoundingClientRect(), w = _lbWindow();
+  if(a.width < 8 || a.height < 8 || a.left < w.left - .5 || a.right > w.right + .5 ||
+     a.top < w.top - .5 || a.bottom > w.bottom + .5) return null;
+  var meta = _lbMeta(t);
+  var k = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);
+  var cw = img.naturalWidth * k, ch = img.naturalHeight * k;
+  var X = b.left + (b.width - cw) / 2, Y = b.top + (b.height - ch) / 2;
+  var s = Math.max(a.width / cw, a.height / ch);
+  function frac(v){ return /%$/.test(v || '') ? parseFloat(v) / 100 : .5; }
+  var offX = (cw * s - a.width) * frac(meta.op[0]), offY = (ch * s - a.height) * frac(meta.op[1]);
+  var arc = Math.min(Math.hypot(a.left - X, a.top - Y) * _LB_ARC_K, _LB_ARC_MAX);
+  var outer = [], inner = [], N = 36;
+  for(var i = 0; i <= N; i++){
+    var e = _lbEaseFn(i / N), u = dir === 'in' ? e : 1 - e;        // 0 = 缩略图，1 = 灯箱
+    var sx = _lbLerp(a.width, cw, u) / cw, sy = _lbLerp(a.height, ch, u) / ch, z = _lbLerp(s, 1, u);
+    var px = _lbLerp(a.left, X, u) - X, py = _lbLerp(a.top, Y, u) - Y - Math.sin(Math.PI * u) * arc;
+    outer.push({ transform: 'translate3d(' + px + 'px,' + py + 'px,0) scale(' + sx + ',' + sy + ')' });
+    inner.push({ transform: 'translate3d(' + (-_lbLerp(offX, 0, u) / sx) + 'px,' + (-_lbLerp(offY, 0, u) / sy) + 'px,0) scale(' + (z / sx) + ',' + (z / sy) + ')' });
+  }
+  var size = 'position:absolute;left:0;top:0;width:' + cw + 'px;height:' + ch + 'px;';
+  var box = document.createElement('div'), mov = document.createElement('div');
+  box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = 'position:fixed;left:' + X + 'px;top:' + Y + 'px;width:' + cw + 'px;height:' + ch + 'px;overflow:hidden;z-index:3;pointer-events:none;transform-origin:0 0;will-change:transform;border-radius:' + (getComputedStyle(img).borderRadius || '10px');
+  mov.style.cssText = size + 'transform-origin:0 0;will-change:transform;';
+  function copy(filter){
+    var c = new Image(); c.decoding = 'sync'; c.alt = ''; c.src = img.currentSrc || img.src;
+    c.setAttribute('style', size.replace(/;/g, ' !important;') + 'max-width:none !important;max-height:none !important;margin:0 !important;visibility:visible !important;box-shadow:none !important;');
+    if(filter) c.style.filter = filter;
+    mov.appendChild(c); return c;
+  }
+  copy('');
+  var tf = dir === 'in' ? meta.filter : (meta.rest || meta.filter);
+  var dim = tf && tf !== 'none' ? copy(tf) : null;     // 暗色调副本：滤镜只栅格化一次，之后只淡入淡出
+  box.appendChild(mov); document.getElementById('lb').appendChild(box);
+  var prevOp = img.style.opacity; img.style.opacity = '0.001';
+
+  function stop(ev){ if(ev.cancelable) ev.preventDefault(); }
+  var lock = { passive: false, capture: true };
+  window.addEventListener('wheel', stop, lock); window.addEventListener('touchmove', stop, lock);
+  function unlock(){ window.removeEventListener('wheel', stop, lock); window.removeEventListener('touchmove', stop, lock); }
+
+  var opt = { duration: dur, easing: 'linear', fill: 'both' };     // 缓动已经算进关键帧
+  var anims = [box.animate(outer, opt), mov.animate(inner, opt)];
+  if(dim) anims.push(dim.animate(dir === 'in' ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing: _LB_EASE, fill: 'both' }));
+
+  var h = { playState: 'running', onfinish: null, effect: null, _dead: false };
+  function remove(){ if(box.parentNode) box.parentNode.removeChild(box); }
+  h.cancel = function(){
+    if(h._dead) return; h._dead = true;
+    var done = h.playState === 'finished';
+    unlock(); h.playState = 'idle';
+    img.style.opacity = prevOp; img.style.transform = ''; img.style.clipPath = ''; img.style.filter = '';
+    // 飞入落地：等真图画出来两帧后再撤副本，避免闪一下
+    if(done && dir === 'in') requestAnimationFrame(function(){ requestAnimationFrame(remove); });
+    else remove();
+  };
+  anims[0].onfinish = function(){
+    if(h._dead) return;
+    h.playState = 'finished'; unlock();
+    if(dir === 'out'){            // 把终点姿态交给真图，接原有的淡出交接
+      var P = _lbPose(t, b, a, meta);
+      img.style.transition = 'none';
+      img.style.transform = P.transform; img.style.clipPath = P.clip; img.style.filter = tf === 'none' ? '' : tf;
+      img.style.opacity = prevOp; remove();
+    }
+    if(h.onfinish) h.onfinish.call(h);
+  };
+  return h;
+}
+
 function _lbDrive(img, t, b, dir, dur){
+  var gpu = _lbDriveGPU(img, t, b, dir, dur);
+  if(gpu) return gpu;
   var box  = document.getElementById('lbImgBox');
   var meta = _lbMeta(t);                              // 静态样式只读一次
   // 飞行期间不变的矩形：只量一次
