@@ -9252,14 +9252,16 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     if(S.phase==='armed'){ finalize(); return; }
     if(S.phase!=='drag') return;
     var list=S.list, c=S.g.c;
-    var rx=S.fx!=null?S.fx:S.pos, pick;
-    if(onPhone() && S.hist && S.fx!=null){             /* 忽略抬手瞬间指肚的滚动 */
+    var br=bar.getBoundingClientRect(), pick, still=false;
+    var rx=S.cx-S.grab-br.left-bar.clientLeft+S.sl;    /* 直接按最新手指位置算，不等下一帧 */
+    if(onPhone() && S.hist){
       var cut=performance.now()-LIFT_MS, px=S.hist[0][1];
       for(var h=0;h<S.hist.length && S.hist[h][0]<=cut;h++) px=S.hist[h][1];
-      rx=S.fx+(px-S.cx);
+      still=Math.abs(S.cx-px)<14;                      /* 快速滑动时不过滤 */
+      if(still) rx+=px-S.cx;
     }
     pick=nearest(c,rx);
-    if(onPhone() && S.near!=null && Math.abs(rx-c[S.near])-Math.abs(rx-c[pick])<=HYS*2) pick=S.near;
+    if(still && S.near!=null && Math.abs(rx-c[S.near])-Math.abs(rx-c[pick])<=HYS*2) pick=S.near;
     var t=S.lock?S.tab:list[pick];                       /* 松手在哪就选哪个 */
     S.phase='settle'; S.target=t; suppressUntil=Date.now()+450;
     var id=idOf(t);
@@ -9298,11 +9300,13 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     S.cx=e.clientX;
     if(!S.mouse && window.matchMedia('(max-width:768px)').matches){
       var mx=e.clientX-S.x0, my=e.clientY-S.y0;
-      if(!S.dir && Math.hypot(mx,my)>=10) S.dir=Math.abs(my)>=Math.abs(mx)*0.8?'v':'h';
+      if(!S.dir && Math.hypot(mx,my)>=10) S.dir=Math.abs(my)>Math.abs(mx)*1.2?'v':'h';
       if(S.dir==='v' && my>0 && !S.free && !S.lock){ S.lock=true; S.ax=e.clientX; S.ay=e.clientY; clearTimeout(S.timer); }
+      if(S.dir==='v' && my<0 && Math.abs(mx)>=24 && Math.abs(mx)>Math.abs(my)) S.dir='h';
       if(S.lock){                                    /* 往下拉时先忽略横向小偏移；明确横着拖了就放开 */
-        if(Math.abs(e.clientY-S.ay)>=12){ S.ax=e.clientX; S.ay=e.clientY; }   /* 还在上下走：偏移不算数 */
-        if(Math.abs(e.clientX-S.ax)>=24){
+        var sx_=Math.abs(e.clientX-S.ax), sy_=Math.abs(e.clientY-S.ay);
+        if(sy_>=12 && sy_>sx_){ S.ax=e.clientX; S.ay=e.clientY; }   /* 还在上下走：偏移不算数 */
+        if(Math.abs(e.clientX-S.ax)>=24 && Math.abs(e.clientX-S.ax)>Math.abs(e.clientY-S.ay)){
           S.lock=false; S.free=true;
           bar._shift=mx; S.grab+=mx;                 /* 从按住的标题接着走，不突然跳 */
           begin();
@@ -10071,7 +10075,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   },true);
   window.addEventListener('pointermove',function(e){
     if(!held)return; pull=Math.max(0,e.clientY-y0); lift=Math.max(0,y0-e.clientY); dx=e.clientX-x0;
-    if(!vdir&&Math.hypot(dx,e.clientY-y0)>=10)vdir=Math.abs(e.clientY-y0)>=Math.abs(dx)*.8?'v':'h';
+    if(!vdir&&Math.hypot(dx,e.clientY-y0)>=10)vdir=Math.abs(e.clientY-y0)>Math.abs(dx)*1.2?'v':'h';
     if(Math.abs(dx)>2)glide=true;   /* 松手后平滑归位，不瞬移 */
     wake();
   },true);
