@@ -10152,5 +10152,13 @@ if(window.matchMedia('(pointer:coarse)').matches){
   .works-subbar{ background:rgba(20,19,17,.45); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); }
 }
 </style>
+<style id="jh-pc-contrast">
+/* 仅电脑横屏：提亮灰字、调淡卡片灰底 */
+@media (min-width:769px) and (orientation:landscape) and (hover:hover) and (pointer:fine){
+  :root{ --fg:#d8d3ca; --fg-d:#9f998f; --fg-dd:#87817a; }
+  #p-about .about-p[style*="opacity"]{ color:var(--cream); }
+  #p-about .stat-box, #p-about .quote-box, #p-about .pill{ background:#181715; }
+}
+</style>
 </body>
 </html>
