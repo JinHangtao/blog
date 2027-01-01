@@ -10073,7 +10073,8 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
 @media (max-width:768px){
   :root{--mob-veil:rgba(22,21,19,.18)}
   .shell > .main,.mob-profile-header,.mob-details-slide{background:var(--mob-veil)}
-  #tabNotch,#tabNotch .uf{fill:var(--mob-veil)}
+  #tabNotch{fill:var(--mob-veil)}
+  #tabNotch .uf{fill:none}   /* 手机端上凸只画线：半透明填色叠两层会发深 */
   /* 背景的黄色降饱和：1 是原色，越小越灰 */
   /* 降饱和已在画布绘制时完成，不再套 CSS 滤镜 */
   /* Type 栏上方细线 + 右上角小方块：淡淡提亮 */
