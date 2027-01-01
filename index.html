@@ -5788,6 +5788,7 @@ function triggerStmtPoem(){
     if(document.getElementById('lb').classList.contains('on'))return;
     if(e.touches.length>1)return;
     if(articleBusy()||inOverlay(e.target))return;
+    if(window.matchMedia('(max-width:768px)').matches&&e.target.closest&&e.target.closest('.topbar'))return;
     var rect=wrap.getBoundingClientRect();
     var tx=e.touches[0].clientX,ty=e.touches[0].clientY;
     if(tx<rect.left||tx>rect.right||ty<rect.top||ty>rect.bottom)return;
@@ -9278,7 +9279,11 @@ html.tab-scrubbing, html.tab-scrubbing *{-webkit-user-select:none !important;use
     if(S.phase!=='armed') return;
     var dx=Math.abs(e.clientX-S.x0), dy=Math.abs(e.clientY-S.y0);
     /* 往下偏不再取消手势（下拉水滴时本来就会往下走），横向移动够了就开始切换 */
-    if((dx>ACT_SLOP && dx>=dy) || dx>24){ clearTimeout(S.timer); begin(); }
+    if(!S.mouse && window.matchMedia('(max-width:768px)').matches){
+      if(!S.dir && Math.hypot(dx,dy)>=10) S.dir=dy>=dx*0.8?'v':'h';   /* 起手方向决定一切，之后不改 */
+      if(S.dir==='h'){ clearTimeout(S.timer); begin(); }             /* 竖着划不进入左右拖动；按住超过 HOLD 仍可横拖 */
+    }
+    else if((dx>ACT_SLOP && dx>=dy) || dx>24){ clearTimeout(S.timer); begin(); }
   },{passive:true});
 
   function up(e){ if(S&&e.pointerId===S.pid) release(); }
@@ -9940,6 +9945,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   var FOLLOW=14;                                     /* 跟手快慢：越小越慢越柔，越大越贴手 */
   var x=null,vx=0,h=0,vh=0,raf=0,last=0,held=null,x0=0,y0=0,pull=0,sl0=0,glide=false,tap=false,dx=0,k=0,vk=0,fade=false;
   var B=null;                                        /* 松手后的回弹 */
+  var vdir='';                                       /* 手机起手方向：v 竖划 / h 横划 */
   var lift=0,upBack=false;                           /* 往上拖的距离；是否正从上方弹回 */
   var FLAT=14, UPMAX=.55, UPSOFT=40, UPSINK=.31;
   var PHONE=window.matchMedia('(max-width:768px) and (pointer:coarse)');  /* 只有手机竖屏用下面三个值 */
@@ -9954,7 +9960,8 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(held){                                          /* 按住时只跟手指：按下的标题中心 + 手指位移 */
       var list=bar.querySelectorAll('.tab');
       function mid_(t){return t.offsetLeft+t.offsetWidth/2-(parseFloat(getComputedStyle(t).letterSpacing)||0)/2;}
-      return Math.max(mid_(list[0]),Math.min(mid_(held)+dx+bar.scrollLeft-sl0,mid_(list[list.length-1])));
+      var ox_=(vdir==='v'&&!bar.classList.contains('tab-scrubbing'))?0:dx;   /* 竖划时水滴不左右跑 */
+      return Math.max(mid_(list[0]),Math.min(mid_(held)+ox_+bar.scrollLeft-sl0,mid_(list[list.length-1])));
     }
     var r=ind.getBoundingClientRect();return r.width?r.left+r.width/2-b.left-bar.clientLeft+bar.scrollLeft:null;
   }
@@ -10025,10 +10032,11 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   new MutationObserver(function(){fade=false;wake();}).observe(ind,{attributes:true,attributeFilter:['style']});
   bar.addEventListener('pointerdown',function(e){
     var el=e.target.closest('.tab'); if(!el||e.button>0)return;
-    held=el;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;lift=0;upBack=false;dx=0;glide=false;tap=true;fade=false;B=null;wake();
+    held=el;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;lift=0;upBack=false;vdir='';dx=0;glide=false;tap=true;fade=false;B=null;wake();
   },true);
   window.addEventListener('pointermove',function(e){
     if(!held)return; pull=Math.max(0,e.clientY-y0); lift=Math.max(0,y0-e.clientY); dx=e.clientX-x0;
+    if(!vdir&&Math.hypot(dx,e.clientY-y0)>=10)vdir=Math.abs(e.clientY-y0)>=Math.abs(dx)*.8?'v':'h';
     if(Math.abs(dx)>2)glide=true;   /* 松手后平滑归位，不瞬移 */
     wake();
   },true);
@@ -10036,7 +10044,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     if(!held)return;
     /* 松手时不在原标题上（或手势被打断）= 不点了 */
     /* 手机上快速下滑再松手 = 选中这个标题（手指移动后浏览器不会再发 click，这里补上） */
-    var flick=PHONE.matches&&e&&e.type==='pointerup'&&e.pointerType==='touch'&&!bar.classList.contains('tab-scrubbing')&&pull>=10&&pull>Math.abs(dx);
+    var flick=PHONE.matches&&e&&e.type==='pointerup'&&e.pointerType==='touch'&&!bar.classList.contains('tab-scrubbing')&&pull>=10&&vdir==='v';
     if(flick){eatUntil=Date.now()+450;held.click();}
     var hit=e&&e.type==='pointerup'?document.elementFromPoint(e.clientX,e.clientY):null;
     if(!flick&&!bar.classList.contains('tab-scrubbing')&&!(hit&&held.contains(hit))&&!(lift>FLAT&&e&&e.type==='pointerup'))fade=true;
