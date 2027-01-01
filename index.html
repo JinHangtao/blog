@@ -8906,8 +8906,23 @@ document.addEventListener('click',function(e){
       document.body.appendChild(flyEl);
       flyFrom=src; src.style.visibility='hidden';
       var gone=c.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out',fill:'forwards'});
-      var go=flyEl.animate([beg,end],{duration:460,easing:'cubic-bezier(.45,0,.15,1)',fill:'forwards'});
-      topA=[gone,go];
+      var go;
+      if(isMob){
+        /* 手机端：字固定在落点，只动 transform（不触发排版）；等换语言的重排完成两帧后再起飞 */
+        var el=flyEl, x0=parseFloat(beg.left)-parseFloat(end.left), y0=parseFloat(beg.top)-parseFloat(end.top);
+        Object.assign(el.style,end,{color:beg.color,willChange:'transform',transform:'translate3d('+x0+'px,'+y0+'px,0)'});
+        go=el.animate([{transform:'translate3d('+x0+'px,'+y0+'px,0)'},{transform:'translate3d(0,0,0)'}],
+          {duration:560,easing:'cubic-bezier(.4,0,.2,1)',fill:'both'});
+        var tint=el.animate([{color:beg.color},{color:end.color}],{duration:560,easing:'ease-in-out',fill:'both'});
+        go.pause(); tint.pause(); gone.pause(); topA=[gone,go,tint];
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){
+          if(flyEl!==el) return;   /* 期间又切换了语言 */
+          go.play(); tint.play(); gone.play();
+        }); });
+      } else {
+        go=flyEl.animate([beg,end],{duration:460,easing:'cubic-bezier(.45,0,.15,1)',fill:'forwards'});
+        topA=[gone,go];
+      }
       go.onfinish=function(){
         put();   /* 本体先换好但仍隐藏；顶层的字留到菜单收完，避免被收回的面板盖住 */
         var dim=flyEl.animate([{color:getComputedStyle(flyEl).color},{color:isMob?'rgba(130,125,119,.78)':(getComputedStyle(btn).getPropertyValue('--fg-d').trim()||'#827d77')}],
