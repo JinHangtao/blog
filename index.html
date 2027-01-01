@@ -3524,14 +3524,15 @@ if(isTouch){
 // 每次 show() 被呼叫時都會生成新 token 並覆蓋它，
 // 舊的 setTimeout 閉包持有的 token 就對不上了，自動放棄執行。
 // （原本放在函數內部導致每次都是全新局部變量，比較永遠為 false，防競態完全失效）
-var _showToken = null;
+var _showToken = null, _pendingSwitch = false;
 function show(id,el){
   // 同步 tab hash（replaceState，不新增历史）
   // Works 区不写进网址，重新打开时不会自动回到 Works
   if(history.replaceState) history.replaceState(null,'',/^(works|gallery|3d|photo|ai|sound|ps|video)$/.test(id)?location.pathname+location.search:'#'+id);
   var oldPanel=document.querySelector('.panel.on');
   var newPanel=document.getElementById('p-'+id);
-  if(oldPanel===newPanel)return;
+  var goBack=oldPanel===newPanel && _pendingSwitch && window.matchMedia('(max-width:768px)').matches;
+  if(oldPanel===newPanel && !goBack)return;
 
   // 離開舊 panel 時：暫停 video，恢復 iframe overlay（防止觸控事件殘留鎖定滾動）
   if(oldPanel){
@@ -3563,6 +3564,12 @@ function show(id,el){
 
   if(!keepWorks) moveIndicator(el);
 
+  if(goBack){                                          /* 作废排队中的切换，当前页淡回来 */
+    _showToken={}; _pendingSwitch=false;
+    oldPanel.style.opacity='1'; oldPanel.style.transform='';
+    return;
+  }
+
   if(oldPanel){
     var main=document.querySelector('.main');
     if(main)main.scrollTo({top:0,behavior:'smooth'});
@@ -3573,8 +3580,10 @@ function show(id,el){
     oldPanel.style.transform='translateY(-8px)';
     _showToken = {};
     var token = _showToken;
+    _pendingSwitch = true;
     setTimeout(function(){
       if(token !== _showToken) return;
+      _pendingSwitch = false;
       oldPanel.classList.remove('on');
       oldPanel.style.transition='';
       oldPanel.style.opacity='';
@@ -10058,7 +10067,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   new MutationObserver(function(){fade=false;wake();}).observe(ind,{attributes:true,attributeFilter:['style']});
   bar.addEventListener('pointerdown',function(e){
     var el=e.target.closest('.tab'); if(!el||e.button>0)return;
-    held=el;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;lift=0;upBack=false;vdir='';bar._shift=0;dx=0;glide=false;tap=true;fade=false;B=null;wake();
+    held=el;pid=e.pointerId;eatUntil=0;sl0=bar.scrollLeft;x0=e.clientX;y0=e.clientY;pull=0;lift=0;upBack=false;vdir='';bar._shift=0;dx=0;glide=false;tap=true;fade=false;B=null;wake();
   },true);
   window.addEventListener('pointermove',function(e){
     if(!held)return; pull=Math.max(0,e.clientY-y0); lift=Math.max(0,y0-e.clientY); dx=e.clientX-x0;
@@ -10067,10 +10076,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     wake();
   },true);
   function release(e){
-    if(!held)return;
+    if(!held||(e&&e.pointerId!==undefined&&e.pointerId!==pid))return;
     /* 松手时不在原标题上（或手势被打断）= 不点了 */
     /* 手机上快速下滑再松手 = 选中这个标题（手指移动后浏览器不会再发 click，这里补上） */
-    var flick=PHONE.matches&&e&&e.type==='pointerup'&&e.pointerType==='touch'&&!bar.classList.contains('tab-scrubbing')&&pull>=10&&vdir==='v';
+    var flick=PHONE.matches&&e&&e.type==='pointerup'&&e.pointerType==='touch'&&!bar.classList.contains('tab-scrubbing')&&(vdir===''?held.contains(document.elementFromPoint(e.clientX,e.clientY)):(pull>=10&&vdir==='v'));
     if(flick){eatUntil=Date.now()+450;held.click();}
     var hit=e&&e.type==='pointerup'?document.elementFromPoint(e.clientX,e.clientY):null;
     if(!flick&&!bar.classList.contains('tab-scrubbing')&&!(hit&&held.contains(hit))&&!(lift>FLAT&&e&&e.type==='pointerup'))fade=true;
@@ -10081,7 +10090,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     }
     held=null;pull=0;lift=0;dx=0;wake();
   }
-  var eatUntil=0;                                    /* 挡掉浏览器随后可能补发的点击，避免切换两次 */
+  var eatUntil=0, pid=null;                                    /* 挡掉浏览器随后可能补发的点击，避免切换两次 */
   ['mousedown','click'].forEach(function(n){window.addEventListener(n,function(e){
     if(e.isTrusted&&Date.now()<eatUntil&&bar.contains(e.target)){e.stopPropagation();e.preventDefault();}
   },true);});
