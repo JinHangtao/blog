@@ -9912,10 +9912,17 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     }
     var W=panel.offsetWidth,H=panel.offsetHeight;
     var soft=matchMedia('(max-width:768px),(pointer:coarse)').matches;
-    var up=d<.4,dpr=window.devicePixelRatio||1,curve='M'+(32-L)+' .5C'+(32-L*.45)+' .5 '+(m-L*.36)+' '+d+' '+m+' '+d+'C'+(m+R*.36)+' '+d+' '+(32+R*.45)+' .5 '+(32+R)+' .5';   /* 手柄更长 = 顶部更圆缓 */
+    var up=d<.4,dpr=window.devicePixelRatio||1,curve='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'C'+(m+R*.3)+' '+d+' '+(32+R*.5)+' .5 '+(32+R)+' .5';   /* 手柄更长 = 顶部更圆缓 */
     upG.setAttribute('transform','translate('+(ox+x-32)+' '+Math.round(oy*dpr)/dpr+')');
     upG.firstChild.setAttribute('d',up?curve+'V.5H'+(32-L)+'Z':'');
-    upG.lastChild.setAttribute('d',up?curve:'');
+    var line='';
+    if(up){                                            /* 整条顶边一笔画完，中间没有拼接点 */
+      var X0=b.left-(ox+x-32), X1=b.right-(ox+x-32), r=parseFloat(getComputedStyle(bar).borderTopLeftRadius)||0, a=Math.max(r-.5,0);
+      line=(r?'M'+(X0+.5)+' '+r+'A'+a+' '+a+' 0 0 1 '+(X0+r)+' .5':'M'+X0+' .5')+
+           'L'+(32-L)+' .5'+curve.slice(curve.indexOf('C'))+
+           (r?'L'+(X1-r)+' .5A'+a+' '+a+' 0 0 1 '+(X1-.5)+' '+r:'L'+X1+' .5');
+    }
+    upG.lastChild.setAttribute('d',line);
     if(up){panel.style.clipPath='';notch.removeAttribute('d');}
     if(!soft&&!up) panel.style.clipPath='path(evenodd,"M-99 -99H'+(W+99)+'V'+(H+99)+'H-99Z'+shape(ox-p.left,oy-p.top,-3)+'")';
     if(!soft&&!up) notch.setAttribute('d',shape(ox,oy,p.top-oy));   /* 补色只从面板上边缘开始，不压到头像栏 */
@@ -10004,10 +10011,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     var L=30+w+Math.max(-k,0)*2.2-Math.max(k,0)*.5, R=30+w+Math.max(k,0)*2.2-Math.max(-k,0)*.5, m=32+k;  /* 后侧拖长、前侧收紧 */
     if(d<.4){L*=1.4;R*=1.4;}                        /* 往上凸时铺得更宽 */
     var c='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'S'+(32+R*.5)+' .5 '+(32+R)+' .5';
-    st.setAttribute('d',c);
+    st.setAttribute('d',d<.4?'':c);               /* 上凸时关掉栏内那条线，避免叠画 */
     carve(x,L,R,m,d);
     cover(x,L,R,m,d);
-    bar.style.setProperty('--g0',(x-L+.5)+'px'); bar.style.setProperty('--g1',(x+R-.5)+'px');  /* 直线缺口跟着水滴走 */
+    bar.style.setProperty('--g0',(d<.4?0:x-L+.5)+'px'); bar.style.setProperty('--g1',(d<.4?1e5:x+R-.5)+'px');  /* 直线缺口跟着水滴走 */
     mid.style.stopColor='color-mix(in srgb,#7d683f '+Math.round(Math.min(h<0?-h/UPMAX:h,1)*100)+'%,var(--line2))'; /* 弯得越深金色越明显 */
     svg.style.transform='translateX('+(x-32)+'px)';
     svg.style.opacity=1;
