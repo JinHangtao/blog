@@ -2359,6 +2359,8 @@ html,body{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;-
 .lang-btn:focus-visible{outline:none;color:#f2ede5}
 .lang-btn:focus-visible::after,.lang-btn.is-open::after{transform:scaleX(1)}
 .lang-btn.is-open{color:#f2ede5}
+/* 点开时慢慢亮起 */
+@media (prefers-reduced-motion:no-preference){.lang-btn.lang-btn.is-open{transition:color 1.4s ease !important}}
 @media (hover:hover) and (pointer:fine){
   .lang-btn:hover{color:#f2ede5}
   .lang-btn:hover::after{transform:scaleX(1)}
@@ -8905,6 +8907,14 @@ document.addEventListener('click',function(e){
       ['fontFamily','fontWeight','fontStyle','fontStretch','fontKerning','textRendering','webkitFontSmoothing','MozOsxFontSmoothing','textShadow'].forEach(function(k){ flyEl.style[k]=ts[k]; });   /* 字形与按钮本体完全一致，落位换回时不跳 */
       document.body.appendChild(flyEl);
       flyFrom=src; src.style.visibility='hidden';
+      /* 飞行和停留期间逐帧跟住按钮：页面滚动时落点一起移动 */
+      var baseTop=btn.getBoundingClientRect().top, mover=flyEl, fly=null;
+      (function follow(){
+        if(flyEl!==mover) return;
+        var p=fly?fly.effect.getComputedTiming().progress:0; if(p===null) p=1;
+        mover.style.translate='0px '+((btn.getBoundingClientRect().top-baseTop)*p)+'px';
+        requestAnimationFrame(follow);
+      })();
       var gone=c.animate([{opacity:1},{opacity:0}],{duration:240,easing:'ease-out',fill:'forwards'});
       var go;
       if(isMob){
@@ -8923,6 +8933,7 @@ document.addEventListener('click',function(e){
         go=flyEl.animate([beg,end],{duration:460,easing:'cubic-bezier(.45,0,.15,1)',fill:'forwards'});
         topA=[gone,go];
       }
+      fly=go;
       go.onfinish=function(){
         put();   /* 本体先换好但仍隐藏；顶层的字留到菜单收完，避免被收回的面板盖住 */
         var dim=flyEl.animate([{color:getComputedStyle(flyEl).color},{color:isMob?'rgba(130,125,119,.78)':(getComputedStyle(btn).getPropertyValue('--fg-d').trim()||'#827d77')}],
