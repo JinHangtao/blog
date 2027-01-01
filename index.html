@@ -9912,9 +9912,9 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     }
     var W=panel.offsetWidth,H=panel.offsetHeight;
     var soft=matchMedia('(max-width:768px),(pointer:coarse)').matches;
-    var up=d<.4,curve='M'+(32-L)+' .5C'+(32-L*.6)+' .5 '+(m-L*.46)+' '+d+' '+m+' '+d+'C'+(m+R*.46)+' '+d+' '+(32+R*.6)+' .5 '+(32+R)+' .5';   /* 手柄更长 = 顶部更圆缓 */
-    upG.setAttribute('transform','translate('+(ox+x-32)+' '+oy+')');
-    upG.firstChild.setAttribute('d',up?curve+'V1.5H'+(32-L)+'Z':'');
+    var up=d<.4,dpr=window.devicePixelRatio||1,curve='M'+(32-L)+' .5C'+(32-L*.45)+' .5 '+(m-L*.36)+' '+d+' '+m+' '+d+'C'+(m+R*.36)+' '+d+' '+(32+R*.45)+' .5 '+(32+R)+' .5';   /* 手柄更长 = 顶部更圆缓 */
+    upG.setAttribute('transform','translate('+(ox+x-32)+' '+Math.round(oy*dpr)/dpr+')');
+    upG.firstChild.setAttribute('d',up?curve+'V.5H'+(32-L)+'Z':'');
     upG.lastChild.setAttribute('d',up?curve:'');
     if(up){panel.style.clipPath='';notch.removeAttribute('d');}
     if(!soft&&!up) panel.style.clipPath='path(evenodd,"M-99 -99H'+(W+99)+'V'+(H+99)+'H-99Z'+shape(ox-p.left,oy-p.top,-3)+'")';
@@ -9995,7 +9995,7 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     var d=(h<0?h:Math.min(h,1))*13+Math.max(h-1,0)*7+.5, w=Math.min(Math.abs(vx)/45,10)+Math.min(pp,PULL)*.14;
     d-=Math.min(Math.abs(vx)/600,1)*Math.min(Math.max(d,0)*.18,2.5);  /* 拉长时稍微变薄，像水量不变 */
     var L=30+w+Math.max(-k,0)*2.2-Math.max(k,0)*.5, R=30+w+Math.max(k,0)*2.2-Math.max(-k,0)*.5, m=32+k;  /* 后侧拖长、前侧收紧 */
-    if(d<.4){L*=1.25;R*=1.25;}                        /* 往上凸时铺得更宽 */
+    if(d<.4){L*=1.4;R*=1.4;}                        /* 往上凸时铺得更宽 */
     var c='M'+(32-L)+' .5C'+(32-L*.5)+' .5 '+(m-L*.3)+' '+d+' '+m+' '+d+'S'+(32+R*.5)+' .5 '+(32+R)+' .5';
     st.setAttribute('d',c);
     carve(x,L,R,m,d);
