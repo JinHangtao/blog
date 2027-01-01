@@ -10035,8 +10035,11 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   function release(e){
     if(!held)return;
     /* 松手时不在原标题上（或手势被打断）= 不点了 */
+    /* 手机上快速下滑再松手 = 选中这个标题（手指移动后浏览器不会再发 click，这里补上） */
+    var flick=PHONE.matches&&e&&e.type==='pointerup'&&e.pointerType==='touch'&&!bar.classList.contains('tab-scrubbing')&&pull>=10&&pull>Math.abs(dx);
+    if(flick){eatUntil=Date.now()+450;held.click();}
     var hit=e&&e.type==='pointerup'?document.elementFromPoint(e.clientX,e.clientY):null;
-    if(!bar.classList.contains('tab-scrubbing')&&!(hit&&held.contains(hit))&&!(lift>FLAT&&e&&e.type==='pointerup'))fade=true;
+    if(!flick&&!bar.classList.contains('tab-scrubbing')&&!(hit&&held.contains(hit))&&!(lift>FLAT&&e&&e.type==='pointerup'))fade=true;
     upBack=lift>FLAT;
     if(!calm&&e&&e.type==='pointerup'&&(bar.classList.contains('tab-scrubbing')||pull>=HARD)&&!upBack){  /* 普通点击不进回弹流程 */
       var drag=bar.classList.contains('tab-scrubbing'),on=document.elementFromPoint(e.clientX,e.clientY);
@@ -10044,6 +10047,10 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     }
     held=null;pull=0;lift=0;dx=0;wake();
   }
+  var eatUntil=0;                                    /* 挡掉浏览器随后可能补发的点击，避免切换两次 */
+  ['mousedown','click'].forEach(function(n){window.addEventListener(n,function(e){
+    if(e.isTrusted&&Date.now()<eatUntil&&bar.contains(e.target)){e.stopPropagation();e.preventDefault();}
+  },true);});
   ['pointerup','pointercancel','blur'].forEach(function(n){window.addEventListener(n,release,n!=='blur');});
   window.addEventListener('resize',wake); wake();
 })();
