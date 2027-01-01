@@ -2331,10 +2331,6 @@ html,body{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;-
   .lb-img img{box-shadow:none}           /* 120px 模糊大阴影 */
 }
 
-/* 作品卡片：不常驻 3D 图层（避免飞回后右缘细线）；图片右侧多铺 1px 由卡片裁掉 */
-.gi,.gi1{will-change:auto;transform-style:flat}
-.gi img,.gi1 img{width:calc(100% + 1px);max-width:none}
-
 /* ═══ LANGUAGE SWITCH ═══
    设计思路（克制版）：
    · 入口不再是一颗药丸，而是顶栏最右端的一个“文字项”，字体/字号/字距与左边的 Tab 完全一致，只是更暗一档，
@@ -4515,8 +4511,6 @@ function _lbFlyIn(idx, tok){
 }
 // 关闭：灯箱位置 → 缩略图原位。返回动画时长（0 = 没有飞，只淡出）
 function _lbFlyOut(){
-  var _card = _lbThumb && _lbThumb.parentElement;
-  if(_card && _card.matches('.gi,.gi1')){ _card.style.transition = 'none'; _card.style.transform = ''; void _card.offsetWidth; _card.style.transition = ''; }
   var img = document.getElementById('lbImg');
   var t   = _lbThumbOf(curLbIdx);
   _lbCancelAnim();
@@ -4556,7 +4550,7 @@ function _lbFlyOut(){
           restF = tm.rest || tm.filter || 'none';
           th.style.setProperty('transition', 'filter 0s', 'important');
           th.style.setProperty('filter', restF, 'important');
-          
+          th.style.willChange = 'opacity';
           _lbRestoreThumb();                         // visibility 还原（此时仍被飞行图盖住）
           try{
             tail.thAnim = th.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: 'cubic-bezier(.33,0,.2,1)' });
@@ -6763,9 +6757,6 @@ window.applyBlogCollapse = function(root){
         'radial-gradient(circle at '+px+'% '+py+'%, rgba(196,154,82,0.07) 0%, transparent 58%)';
     });
 
-    card.addEventListener('transitionend', function(e){
-      if(e.target === card && e.propertyName === 'transform' && /rotateY\(0(\.0+)?deg\)/.test(card.style.transform)) card.style.transform = '';
-    });
     card.addEventListener('mouseleave', function(){
       // 离开时慢慢还原
       card.style.transition =
