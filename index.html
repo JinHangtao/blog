@@ -2414,6 +2414,9 @@ html,body{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased;-
 .lang-code{display:inline-block;font-size:.54rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(236,230,220,.26);transition:color .35s var(--lang-ease)}
 .lang-opt.hot .lang-code{color:rgba(236,230,220,.5)}
 .lang-opt.on .lang-code{color:rgba(222,187,122,.6)}
+/* 手机端菜单：缩写移到左侧，与 LANG 左边缘同一条竖轴 */
+.lang-menu.mob .lang-opt{justify-content:flex-start;gap:14px;padding-left:var(--pl,14px)}
+.lang-menu.mob .lang-code{order:-1;flex:none;width:24px}
 @media (prefers-reduced-motion:reduce){
   .lang-menu,.lang-menu *,.lang-btn,.lang-btn::after{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}
 }
@@ -8880,10 +8883,12 @@ document.addEventListener('click',function(e){
   var topA=[], flySrc=null, flyEl=null, flyFrom=null;
   function dropFly(){ if(flyEl){ flyEl.remove(); flyEl=null; } if(flyFrom){ flyFrom.style.visibility=''; flyFrom=null; } }
   function swapTop(id,anim){
-    var btn=document.querySelector('.topbar .lang-btn'), c=btn&&btn.querySelector('.lang-cur');
+    var mob=document.querySelector('.mob-lang'), isMob=!!(mob&&mob.offsetWidth);
+    var btn=isMob?mob:document.querySelector('.topbar .lang-btn'), c=btn&&btn.querySelector('.lang-cur');
     topA.forEach(function(a){a.cancel();}); topA=[]; dropFly();
     var src=flySrc; flySrc=null;
-    function put(){ btn.setAttribute('data-l',id); c.textContent=labelFor(id); }
+    function put(){ document.querySelectorAll('.lang-btn').forEach(function(b){
+      b.setAttribute('data-l',id); var t=b.querySelector('.lang-cur'); if(t) t.textContent=labelFor(id); }); }
     if(!c) return;
     if(!anim || !btn.offsetWidth || !c.animate || matchMedia('(prefers-reduced-motion: reduce)').matches){ put(); return; }
     /* 从菜单里点选：那一行的缩写原样飞到按钮位置 */
@@ -8905,7 +8910,7 @@ document.addEventListener('click',function(e){
       topA=[gone,go];
       go.onfinish=function(){
         put();   /* 本体先换好但仍隐藏；顶层的字留到菜单收完，避免被收回的面板盖住 */
-        var dim=flyEl.animate([{color:getComputedStyle(flyEl).color},{color:getComputedStyle(btn).getPropertyValue('--fg-d').trim()||'#827d77'}],
+        var dim=flyEl.animate([{color:getComputedStyle(flyEl).color},{color:isMob?'rgba(130,125,119,.78)':(getComputedStyle(btn).getPropertyValue('--fg-d').trim()||'#827d77')}],
           {duration:1100,easing:'cubic-bezier(.4,0,.4,1)',fill:'forwards'});
         topA.push(dim);
         dim.onfinish=function(){ gone.cancel(); dropFly(); };
@@ -8932,10 +8937,6 @@ document.addEventListener('click',function(e){
 
   function setLang(id,save){
     cur=id; apply(id,save); swapTop(id,save); refreshLb(save);   /* 页面其他文字点击即开始，和原来一样 */
-    document.querySelectorAll('.mob-lang .lang-cur').forEach(function(el){
-      el.textContent=labelFor(id);
-      if(save && el.animate) el.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.32,.72,0,1)'});
-    });
     if(menu) menu.querySelectorAll('.lang-opt').forEach(function(b){b.classList.toggle('on',b.dataset.lang===id);});
     if(save){ try{localStorage.setItem('jh-lang',id);}catch(e){} }
   }
@@ -8980,7 +8981,7 @@ document.addEventListener('click',function(e){
     var l=LANGS[i];
     if(l.id===cur){ closeMenu(); return; }
     setHot(i);
-    flySrc=(l.id!=='orig' && openBtn && openBtn.closest('.topbar'))?items[i].querySelector('.lang-code'):null;   /* 仅电脑端顶栏 */
+    flySrc=(l.id!=='orig' && openBtn && (openBtn.closest('.topbar')||openBtn.classList.contains('mob-lang')))?items[i].querySelector('.lang-code'):null;   /* 电脑端顶栏 + 手机端 */
     items.forEach(function(b,k){b.classList.toggle('on',k===i);});
     lens.animate([{transform:'translateY('+yOf(i)+'px) scale(.97)'},{transform:'translateY('+yOf(i)+'px) scale(1)'}],{duration:300,easing:'cubic-bezier(.3,1.35,.5,1)'});
     setTimeout(function(){ setLang(l.id,true); },60);
@@ -9033,7 +9034,10 @@ document.addEventListener('click',function(e){
     btn.classList.remove('is-closing'); btn.classList.add('is-open');
     var W=168, H=PAD*2+LANGS.length*ROW+SEP;
     var alignLeft=(r.left+r.width/2)<window.innerWidth/2;
-    var left=Math.round(Math.max(8,Math.min(alignLeft?r.left-14:r.right-W+14,window.innerWidth-W-8)));
+    var isMob=btn.classList.contains('mob-lang');
+    var left=Math.round(Math.max(8,Math.min(isMob?r.left-20:(alignLeft?r.left-14:r.right-W+14),window.innerWidth-W-8)));
+    menu.classList.toggle('mob',isMob);
+    if(isMob) menu.style.setProperty('--pl',Math.max(0,r.left-left-6)+'px');   /* 6 = 列表内边距 */
     var top=Math.round(Math.max(8,Math.min(r.bottom-(btn.classList.contains('mob-lang')?0:6),window.innerHeight-H-8)));
     menu.classList.add('open'); geo(left,top,W,H); openL=left; openT=top;
     btn.setAttribute('aria-expanded','true'); openBtn=btn; startTop=r.top;
