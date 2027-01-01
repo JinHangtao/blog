@@ -2657,6 +2657,8 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
 /* 作品卡片：去掉外圈细线；图片自带同样的圆角，避免手机上图层提升时露出直角 */
 .gi,.gi1,.gi:hover,.gi1:hover{border:0 !important}
 .gi img,.gi1 img{border-radius:inherit}
+/* 图片在右、下多铺 1px（被卡片裁掉），盖住小数像素露出的底色细线 */
+.gi img,.gi1 img{width:calc(100% + 1px) !important;height:calc(100% + 1px) !important;max-width:none !important}
 </style>
 
 </head>
