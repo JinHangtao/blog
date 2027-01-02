@@ -612,7 +612,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 /* 大屏：侧栏窗口是整屏高，内容不够高时让导航卡自己撑满到底部，
    版权行贴底，这样底部圆角边框正好包住最后一张卡，不会出现“缺一块” */
 .sb-nav{flex:1 0 auto;display:flex;flex-direction:column}
-.sb-nav .sb-foot{margin-top:auto}
+.sb-nav .sb-foot{margin-top:auto;padding:16px 16px 8px}   /* 下方还有导航卡 8px 内边距，合计 16px，上下相等 */
 .sb-link{
   display:flex;align-items:center;gap:10px;
   padding:10px 12px;border-radius:9px;
