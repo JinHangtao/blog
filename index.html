@@ -253,10 +253,10 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 html{scroll-behavior:auto}
 /* 大屏自适应：视口 ≤1600px 时保持 16px（13/14 寸笔记本不变），
    超过后随宽度平滑放大，约 2560px 宽时≈22px，上限 28px。所有 rem 字号和尺寸一起等比放大 */
-html{font-size:clamp(100%, calc(100% + (100vw - 1600px) * .0004), 175%)}
+html{font-size:clamp(100%, calc(100% + (calc(100vw / var(--jh-z,1)) - 1600px) * .0004), 175%)}
 /* 电脑端和横屏：整体放大一点，想调大小改 104% / 179% */
 @media (min-width:769px) and (hover:hover) and (pointer:fine), (orientation:landscape) and (pointer:coarse){
-  html{font-size:clamp(104%, calc(104% + (100vw - 1600px) * .0004), 179%)}
+  html{font-size:clamp(104%, calc(104% + (calc(100vw / var(--jh-z,1)) - 1600px) * .0004), 179%)}
 }
 @media(hover:hover){html{scroll-behavior:smooth}}
 body{
@@ -288,12 +288,12 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:8000;o
 /* ── stars background ── */
 #starsBg{position:fixed;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);pointer-events:none;z-index:0;}
 /* 手机/触屏：星空固定按“地址栏收起后”的最大高度铺，地址栏收放时不再跟着拉伸 */
-@supports (height:100lvh){
+@supports (height:calc(100lvh / var(--jh-z,1))){
   @media (max-width:768px),(pointer:coarse){ #starsBg{height:calc(100lvh + 40px);} }
 }
 
 
-.shell{display:flex;min-height:100vh;padding:var(--gap);gap:var(--gap)}
+.shell{display:flex;min-height:calc(100vh / var(--jh-z,1));padding:var(--gap);gap:var(--gap)}
 
 /* ══ PAGE REVEAL ══ */
 :root{
@@ -423,7 +423,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   width:var(--sw);flex-shrink:0;
   display:flex;flex-direction:column;gap:8px;
   position:sticky;top:var(--gap);
-  height:calc(100vh - var(--gap)*2);
+  height:calc(calc(100vh / var(--jh-z,1)) - var(--gap)*2);
   overflow-y:auto;
 }
 .sb::-webkit-scrollbar{width:0}
@@ -690,7 +690,7 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
   display:flex;flex-direction:column;
   position:sticky;
   top:var(--gap);
-  height:calc(100vh - var(--gap)*2);
+  height:calc(calc(100vh / var(--jh-z,1)) - var(--gap)*2);
 }
 
 /* topbar */
@@ -831,6 +831,8 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 /* 页脚横线：两端各缩进 16px */
 .sb-nav .sb-foot{position:relative;border-top:0;padding-top:17px}
 .sb-nav .sb-foot::before{content:'';position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+/* 横屏侧栏：斜体字形在行框里偏下，整体上移 2px，让 Apps Download 在横线与卡片底边之间视觉居中（总高度不变，横线不动） */
+@media (min-width:769px) and (orientation:landscape){ .sb-nav .sb-foot{padding-top:15px;padding-bottom:10px} }
 @media(prefers-reduced-motion:reduce){.dlx.side .dlx-btn span{transition:none}}
 .dlx-row .dlx-os{width:13px;height:13px;margin-right:6px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .dlx-in>*{opacity:0;transform:translate3d(0,8px,0);will-change:transform,opacity;backface-visibility:hidden;transition:opacity .25s ease,transform .6s cubic-bezier(.32,.72,0,1)}
@@ -1013,7 +1015,7 @@ html[lang^="zh"] .dlx-in{font-style:normal}
 .stmt-full{
   position:relative;
   width:100%;height:100%;
-  min-height:calc(100vh - 56px);
+  min-height:calc(calc(100vh / var(--jh-z,1)) - 56px);
   display:flex;align-items:center;justify-content:center;
   background:var(--bg);
   overflow:hidden;
@@ -1028,7 +1030,7 @@ html[lang^="zh"] .dlx-in{font-style:normal}
   position:relative;z-index:1;
   display:flex;flex-direction:column;
   align-items:flex-start;
-  padding:0 10vw;
+  padding:0 calc(10vw / var(--jh-z,1));
   max-width:48.75rem;
   width:100%;
 }
@@ -1044,7 +1046,7 @@ html[lang^="zh"] .dlx-in{font-style:normal}
 .stmt-line{
   font-family:'Playfair Display',serif;
   font-style:italic;font-weight:500;
-  font-size:clamp(1.8rem,4.5vw,3.2rem);
+  font-size:clamp(1.8rem,calc(4.5vw / var(--jh-z,1)),3.2rem);
   color:var(--parch);line-height:1.25;
   margin-bottom:.18em;
   opacity:0;transform:translateY(20px);
@@ -1055,7 +1057,7 @@ html[lang^="zh"] .dlx-in{font-style:normal}
 .stmt-cn-line{
   font-family:'ZCOOL QingKe HuangYou',serif;
   font-style:normal;
-  font-size:clamp(1rem,2vw,1.35rem);
+  font-size:clamp(1rem,calc(2vw / var(--jh-z,1)),1.35rem);
   color:var(--fg-d);
   letter-spacing:.15em;
   line-height:1.9;
@@ -1087,14 +1089,14 @@ html[lang^="zh"] .dlx-in{font-style:normal}
 .lb.lb-flying .lb-img{will-change:clip-path;}
 .lb-bg{position:absolute;inset:0;background:rgba(4,3,3,.97);opacity:0;transition:opacity .3s cubic-bezier(.4,0,.2,1);}
 .lb.on .lb-bg{opacity:1}
-.lb-wrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:0;justify-content:center;margin-top:4vh;}
+.lb-wrap{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:0;justify-content:center;margin-top:calc(4vh / var(--jh-z,1));}
 /* 容器：border-radius + overflow:hidden 在這裡，永遠是圓角 */
 .lb-img{flex-shrink:0;position:relative;z-index:2;line-height:0;} /* 图片层级高于按钮/侧栏：放大后图片盖住它们 */
 /* 圖片本身不加 border-radius，由容器統一裁切，避免任何直角漏出 */
 .lb-img{touch-action:none;}
 .lb.lb-zoomed{overflow:hidden !important;}
 .lb.lb-zoomed .lb-img img{box-shadow:none;}
-.lb-img img{display:block;max-width:82vw;max-height:90vh;object-fit:contain;box-shadow:0 40px 120px rgba(0,0,0,.95);border-radius:var(--ri);}
+.lb-img img{display:block;max-width:calc(82vw / var(--jh-z,1));max-height:calc(90vh / var(--jh-z,1));object-fit:contain;box-shadow:0 40px 120px rgba(0,0,0,.95);border-radius:var(--ri);}
 /* 淡入 keyframe，用 animation 而非 transition，不受 src 切換干擾 */
 @keyframes lbFadeIn{from{opacity:0;filter:blur(10px);}to{opacity:1;filter:none;}}
 .lb-img img.lb-fadein{animation:lbFadeIn .9s cubic-bezier(.32,.72,0,1) both;}
@@ -1114,7 +1116,7 @@ html[lang^="zh"] .dlx-in{font-style:normal}
 .lb-desc{font-family:'Jost',sans-serif;font-weight:300;font-size:.67rem;line-height:2.1;color:var(--fg-d);letter-spacing:.04em;white-space:pre-line}
 /* 电脑端 / 平板端（横屏）灯箱文字放大；手机端（≤768px）保持原样 */
 @media (min-width:769px){
-  .lb-side{width:clamp(200px,15vw,230px);}
+  .lb-side{width:clamp(200px,calc(15vw / var(--jh-z,1)),230px);}
   .lb-idx{font-size:.55rem;margin-bottom:14px}
   .lb-title{font-size:1.5rem;margin-bottom:5px}
   .lb-en{font-size:.65rem;margin-bottom:9px}
@@ -1546,10 +1548,10 @@ html[lang^="zh"] .dlx-in{font-style:normal}
 .g2{grid-template-columns:1fr 1fr;gap:8px}
 .gi{aspect-ratio:3/4}
 .lb{align-items:center;overflow-y:auto;justify-content:center;}
-.lb-wrap{flex-direction:column;gap:16px;max-width:95vw;align-items:center;padding:20px 0;margin-top:0;}
-.lb-img img{max-width:92vw;max-height:80vh;border-radius:var(--ri);}
+.lb-wrap{flex-direction:column;gap:16px;max-width:calc(95vw / var(--jh-z,1));align-items:center;padding:20px 0;margin-top:0;}
+.lb-img img{max-width:calc(92vw / var(--jh-z,1));max-height:calc(80vh / var(--jh-z,1));border-radius:var(--ri);}
 .lb-side{width:100%;position:static;top:auto;transform:none;}
-.stmt-poem{padding:0 6vw}
+.stmt-poem{padding:0 calc(6vw / var(--jh-z,1))}
 .stat-row{grid-template-columns:1fr;gap:8px;margin:20px 0}
 
 .player-wrap{flex-direction:column;align-items:center;padding:18px 16px !important;gap:16px}
@@ -1569,7 +1571,7 @@ html[lang^="zh"] .dlx-in{font-style:normal}
 .gi:hover img,.gi1:hover img{transform:none;}
 /* 提前提升 GPU 合成層，避免切換到 gallery 時臨時創建層卡頓 */
 .gi img,.gi1 img{will-change:transform;}
-.main{position:relative;top:unset;height:auto;min-height:100svh;border-radius:0;border:none;}
+.main{position:relative;top:unset;height:auto;min-height:calc(100svh / var(--jh-z,1));border-radius:0;border:none;}
 }
 
 /* ══ TABLET FIXES (769px – 1600px，覆盖所有平板含 iPad Pro 横屏) ══
@@ -1590,19 +1592,19 @@ html[lang^="zh"] .dlx-in{font-style:normal}
   .lb-wrap {
     flex-direction: column;
     gap: 20px;
-    max-width: 80vw;
+    max-width: calc(80vw / var(--jh-z,1));
     align-items: center;
     padding: 28px 0;
     margin-top: 0;
   }
   .lb-img img {
-    max-width: 74vw;
-    max-height: 62vh;
+    max-width: calc(74vw / var(--jh-z,1));
+    max-height: calc(62vh / var(--jh-z,1));
     border-radius: var(--ri);
   }
   /* .lb-side 桌面端是 position:absolute，平板改回文档流 */
   .lb-side {
-    width: 74vw;
+    width: calc(74vw / var(--jh-z,1));
     position: static;
     top: auto;
     transform: none;
@@ -1742,9 +1744,9 @@ button, a, input, label, [onclick], video {
 @media(max-width:768px),(pointer:coarse){
   #articleOverlay{
     bottom:auto;
-    height:100vh;
-    height:100dvh;
-    height:var(--art-vh,100dvh);
+    height:calc(100vh / var(--jh-z,1));
+    height:calc(100dvh / var(--jh-z,1));
+    height:var(--art-vh,calc(100dvh / var(--jh-z,1)));
     min-height:100%;
   }
 }
@@ -2200,7 +2202,7 @@ button, a, input, label, [onclick], video {
 @keyframes jhToastDrain{ from{ transform:scaleX(1); } to{ transform:scaleX(0); } }
 
 @media(max-width:520px){
-  .jh-toast{ font-size:.68rem; padding:15px 18px 14px; max-width:88vw; }
+  .jh-toast{ font-size:.68rem; padding:15px 18px 14px; max-width:calc(88vw / var(--jh-z,1)); }
   .jh-toast-msg{ font-size:.85rem; }
 }
 
@@ -2645,6 +2647,21 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
 .gi img,.gi1 img{width:calc(100% + 1px) !important;height:calc(100% + 1px) !important;max-width:none !important}
 </style>
 
+<style>html.jh-scaled{font-size:104%!important}</style>
+<script>
+/* 电脑端等比缩放：以 1440×810 为设计基准。手机和平板仍走上面的逻辑 */
+(function(){
+  if(navigator.maxTouchPoints>0 && matchMedia('(pointer:coarse)').matches) return;
+  var r=document.documentElement;
+  function fit(){
+    var z=1;
+    /* 用窗口外框尺寸计算：浏览器缩放（Ctrl/⌘ 加号）不改变它，所以访客仍能自己放大。90 ≈ 工具栏高度。只放大不缩小 */
+    if(innerWidth>768) z=Math.max(1,Math.min(2.5,(outerWidth||innerWidth)/1440,((outerHeight||innerHeight+90)-90)/810));
+    r.style.zoom=z; r.style.setProperty('--jh-z',z); r.classList.toggle('jh-scaled',innerWidth>768);
+  }
+  fit(); addEventListener('resize',fit);
+})();
+</script>
 </head>
 <body class="is-loading">
 <canvas id="starsBg"></canvas>
