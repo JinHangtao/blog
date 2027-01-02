@@ -170,7 +170,7 @@
     }catch(e){}
   }
   fit();
-  window.addEventListener('orientationchange', function(){ setTimeout(fit,60); setTimeout(fit,350); });
+  window.addEventListener('orientationchange', function(){ fit(); setTimeout(fit,60); setTimeout(fit,350); });
   window.addEventListener('resize', (function(){ var t; return function(){ clearTimeout(t); t=setTimeout(fit,150); }; })());
 })();
 </script>
@@ -10190,8 +10190,8 @@ html[data-jh-lang="zh"] .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
     [].slice.call(bar.querySelectorAll(':scope > .tab')).forEach(function(t){need+=t.offsetWidth+(t===tab?0:30);});
     if(lang)need+=lang.offsetWidth+40;
     var c=getComputedStyle(bar);need+=parseFloat(c.paddingLeft)+parseFloat(c.paddingRight)+32;
-    /* 平板竖屏：和电脑端一样，子栏目永远接在 Statement 后面 */
-    var tp=matchMedia('(min-width:769px) and (orientation:portrait) and (pointer:coarse)').matches;
+    /* 平板：和电脑端一样，子栏目永远接在 Statement 后面 */
+    var tp=matchMedia('(min-width:769px) and (pointer:coarse)').matches;
     var inline=tp||(window.innerWidth>768&&need<=bar.clientWidth);
     if(inline&&subin.parentNode!==bar)bar.insertBefore(subin,tab);
     if(!inline&&subin.parentNode!==subbar)subbar.appendChild(subin);
@@ -10735,6 +10735,11 @@ function dlxMob(d,open){
   html .sb-nav .sb-foot::before{left:0;right:0}
   html .sb-nav .dlx.side .dlx-btn{justify-content:flex-start}
   html .shell > .main{position:relative;top:0;flex:1 1 0;height:auto;min-height:0}
+}
+</style>
+
+<style id="tablet-common">
+@media (min-width:769px) and (pointer:coarse){
   /* Type 栏：一行排完，子栏目在 Statement 后面 */
   html .main .topbar{padding-left:18px;padding-right:18px}
   html .main .topbar > .tab{margin-right:var(--tg,22px);padding-left:0;padding-right:0;letter-spacing:.2em}
@@ -10744,7 +10749,38 @@ function dlxMob(d,open){
   html .main .topbar .subtab{font-size:.6rem;letter-spacing:.16em}   /* 和电脑端一样，子栏目与主栏目同大 */
   html[data-jh-lang="zh"] .main .topbar .subtab{font-size:.72rem;letter-spacing:.1em}
   html .main .topbar > .works-tab + .lang-btn{margin-left:var(--tg,22px)}
+  #p-works .works-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+@media (min-width:769px) and (orientation:landscape) and (pointer:coarse){
+  /* 横屏：正文收成舒服的阅读宽度并居中，侧栏导航加大点击区域 */
+  #p-about,#p-blog{width:100%;max-width:900px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+  .sb-nav .sb-link{min-height:44px;box-sizing:border-box}
+  /* 子栏目已经在 Type 栏里，侧栏不再重复展开（否则会把下载入口挤出屏幕） */
+  html .sb .works-box{display:none !important}
+}
+/* 旋转屏幕的瞬间：先藏住中间状态，排好后淡入 */
+html.jh-rotating body{opacity:0 !important;transition:none !important}
+html.jh-rotating body *{transition:none !important}
+body.jh-rotated{animation:jhRotIn .28s ease both}
+@keyframes jhRotIn{from{opacity:0}to{opacity:1}}
 </style>
+<script>
+(function(){
+  if(!matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<600) return;
+  var r=document.documentElement,timer,start=0;
+  function done(){
+    window.dispatchEvent(new Event('resize'));          /* 让顶栏、指示线按新尺寸重算 */
+    setTimeout(function(){
+      r.classList.remove('jh-rotating'); start=0;
+      document.body.classList.add('jh-rotated');
+      setTimeout(function(){document.body.classList.remove('jh-rotated');},320);
+    },220);
+  }
+  window.addEventListener('orientationchange',function(){
+    start=Date.now(); r.classList.add('jh-rotating');
+    clearTimeout(timer); timer=setTimeout(done,420);    /* 想更快或更稳，改这个毫秒数 */
+  });
+})();
+</script>
 </body>
 </html>
