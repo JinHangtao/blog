@@ -2662,6 +2662,23 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
   fit(); addEventListener('resize',fit);
 })();
 </script>
+<style>
+/* 全站文字加粗：只改下面这个数值 */
+body, button, input, textarea, select{-webkit-text-stroke-width:0.1px}
+/* 入场结束后保留合成层，避免最后一刻文字重新渲染而跳变 */
+.ph-reveal.in{transform:translate3d(0,0,0);will-change:transform}
+/* 正文入场去掉末尾回弹，避免 1px 下划线在停下时抖一下 */
+.ph-reveal:not(.ph-focal){transition-timing-function:var(--ease-out),cubic-bezier(.22,1,.36,1)}
+/* 右侧整块不再横向滑动（段落上浮和淡入保留），避免动画结束时整块文字重新渲染 */
+.reveal-ready .main{animation-name:mainFade,none}
+body.is-loading .main{transform:none}
+/* about 链接下划线改用文字自带的下划线，线和字一起移动 */
+#p-about .about-p a{border-bottom:0!important;text-decoration:underline 1px var(--gold-d)!important;text-underline-offset:5px!important}
+#p-about .about-p.dl-row a:not(:hover){text-decoration-color:color-mix(in srgb,var(--fg) 20%,transparent)!important}
+/* 左侧信息栏文字调淡：百分比越小越淡 */
+.sb-info .sb-row .sb-val{color:color-mix(in srgb,var(--fg) 80%,transparent)}
+.sb-info .sb-row .sb-label{color:color-mix(in srgb,var(--fg-dd) 88%,transparent)}
+</style>
 </head>
 <body class="is-loading">
 <canvas id="starsBg"></canvas>
@@ -9053,6 +9070,10 @@ document.addEventListener('click',function(e){
     /* Works 总览格子的标题：语言有变化时一起参与淡出淡入（只动文字，不动底部渐变） */
     if((document.documentElement.getAttribute('data-jh-lang')||'orig')!==lang){
       document.querySelectorAll('#p-works.on .works-card b').forEach(function(b){ if(els.indexOf(b)<0) els.push(b); });
+    }
+    /* about 里的链接（YouTube 等）文字不变，也一起参与切换动画 */
+    if((document.documentElement.getAttribute('data-jh-lang')||'orig')!==lang){
+      document.querySelectorAll('#p-about.on .about-p a').forEach(function(a){ if(!els.some(function(x){ return x.contains(a); })) els.push(a); });
     }
     if(document.documentElement.lang!==(HTMLLANG[lang]||'zh')){
       /* 下载面板整块过渡（里面的中文斜体/正体随 lang 切换） */
