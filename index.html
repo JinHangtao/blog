@@ -10600,7 +10600,9 @@ if(window.matchMedia('(pointer:coarse)').matches){
 <style id="mobile-works-glass">
 /* Works 子栏目：手机端磨砂玻璃。.45 越小越透，18px 越大越糊 */
 @media (max-width:768px),(pointer:coarse){
-  .works-subbar{ background:rgba(20,19,17,.45); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); }
+  .works-subbar{ background:rgba(20,19,17,.3); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); }
+  /* 展开栏上下两条线调淡：百分比越小越淡 */
+  .main .topbar:has(~ .works-subbar.open), .main:has(.works-subbar.open) .topbar, .works-subbar .works-subin{border-bottom-color:color-mix(in srgb,var(--line) 50%,transparent)!important}
 }
 </style>
 <style id="jh-pc-contrast">
