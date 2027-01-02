@@ -10562,6 +10562,27 @@ if(window.matchMedia('(pointer:coarse)').matches){
     var f = t.getAttribute('data-full');
     return f ? new URL(f, document.baseURI).href : (t.currentSrc || t.src);
   }
+  /* GPU 预热：按飞行时的显示尺寸画一层肉眼看不见的副本，让纹理提前上传 */
+  var layers = new Map(), GPU_MAX = 6;
+  function gpu(t, im, u){
+    if(window._lbOpen || window._lbFlying || !im.naturalWidth) return;
+    var d = layers.get(u);
+    if(d){ layers.delete(u); layers.set(u, d); return; }
+    var k = Math.min(innerWidth * .92 / im.naturalWidth, innerHeight * .8 / im.naturalHeight);
+    d = document.createElement('div');
+    d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'position:fixed;left:0;top:0;opacity:0.001;pointer-events:none;z-index:2147483646;will-change:transform;transform:translateZ(0);';
+    var cs = getComputedStyle(t);
+    [cs.getPropertyValue('--pi-f').trim(), 'none'].forEach(function(f, n){
+      if(n === 0 && (!f || f === 'none')) return;
+      var c = new Image(); c.alt = ''; c.src = u;
+      c.style.cssText = 'position:absolute;left:0;top:0;max-width:none;width:' + (im.naturalWidth * k) + 'px;height:' + (im.naturalHeight * k) + 'px;filter:' + f;
+      d.appendChild(c);
+    });
+    document.body.appendChild(d);
+    layers.set(u, d);
+    if(layers.size > GPU_MAX){ var old = layers.keys().next().value; layers.get(old).remove(); layers.delete(old); }
+  }
   function warm(t){
     var u = urlOf(t);
     if(!u) return Promise.resolve();
@@ -10569,7 +10590,7 @@ if(window.matchMedia('(pointer:coarse)').matches){
     if(im){ cache.delete(u); } else { im = new Image(); im.decoding = 'async'; im.src = u; }
     cache.set(u, im);                                   // 持有引用，解码结果不容易被回收
     if(cache.size > MAX) cache.delete(cache.keys().next().value);
-    return im.decode ? im.decode().catch(function(){}) : Promise.resolve();
+    return im.decode ? im.decode().then(function(){ gpu(t, im, u); }, function(){}) : Promise.resolve();
   }
   function pump(){                                      // 一张一张解，避免抢滚动和转场的帧
     if(busy || !queue.length) return;
