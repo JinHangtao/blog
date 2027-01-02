@@ -10762,25 +10762,30 @@ function dlxMob(d,open){
 /* 旋转屏幕的瞬间：先藏住中间状态，排好后淡入 */
 html.jh-rotating body{opacity:0 !important;transition:none !important}
 html.jh-rotating body *{transition:none !important}
-body.jh-rotated{animation:jhRotIn .28s ease both}
+body.jh-rotated{animation:jhRotIn .15s ease-out both}
 @keyframes jhRotIn{from{opacity:0}to{opacity:1}}
 </style>
 <script>
 (function(){
   if(!matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<600) return;
-  var r=document.documentElement,timer,start=0;
+  var r=document.documentElement,timer,cap,busy=false;
   function done(){
+    clearTimeout(timer); clearTimeout(cap); busy=false;
     window.dispatchEvent(new Event('resize'));          /* 让顶栏、指示线按新尺寸重算 */
-    setTimeout(function(){
-      r.classList.remove('jh-rotating'); start=0;
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      r.classList.remove('jh-rotating');
       document.body.classList.add('jh-rotated');
-      setTimeout(function(){document.body.classList.remove('jh-rotated');},320);
-    },220);
+      setTimeout(function(){document.body.classList.remove('jh-rotated');},180);
+    });});
   }
+  function wait(ms){ clearTimeout(timer); timer=setTimeout(done,ms); }
   window.addEventListener('orientationchange',function(){
-    start=Date.now(); r.classList.add('jh-rotating');
-    clearTimeout(timer); timer=setTimeout(done,420);    /* 想更快或更稳，改这个毫秒数 */
+    busy=true; r.classList.add('jh-rotating');
+    wait(220);                                          /* 没收到尺寸变化时的兜底 */
+    clearTimeout(cap); cap=setTimeout(done,450);        /* 暗场最长时间 */
   });
+  /* 新尺寸一到、稳定 90ms 就亮起来，不再固定死等 */
+  window.addEventListener('resize',function(){ if(busy) wait(90); });
 })();
 </script>
 
