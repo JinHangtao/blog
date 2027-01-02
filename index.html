@@ -10680,5 +10680,36 @@ function dlxMob(d,open){
   #p-works .works-grid{grid-template-columns:repeat(3,minmax(0,1fr))}   /* 作品封面 3 列 */
 }
 </style>
+
+<style id="tablet-top-seal">
+/* 平板：在滚动区域外面盖一条不透明细条，封住 Type 栏最上沿的 1–2px 缝。想加粗改 height */
+#topSeal{position:fixed;z-index:1;display:none;height:2px;background:var(--edge,#1e1c1a);pointer-events:none;
+  -webkit-mask-image:linear-gradient(to right,#000 var(--s0,0px),transparent var(--s0,0px),transparent var(--s1,0px),#000 var(--s1,0px));
+          mask-image:linear-gradient(to right,#000 var(--s0,0px),transparent var(--s0,0px),transparent var(--s1,0px),#000 var(--s1,0px))}
+</style>
+<script>
+(function(){
+  var main=document.querySelector('.main'),bar=document.querySelector('.topbar');
+  if(!main||!bar||!matchMedia('(pointer:coarse)').matches) return;
+  var seal=document.createElement('div'); seal.id='topSeal'; main.after(seal);
+  function fit(){
+    if(innerWidth<=768||main.scrollTop<1){ seal.style.display='none'; return; }
+    var m=main.getBoundingClientRect(), inset=14;   /* 两端让开圆角 */
+    seal.style.cssText='display:block;top:'+m.top+'px;left:'+(m.left+inset)+'px;width:'+(m.width-inset*2)+'px';
+    gap();
+  }
+  /* 拖动水滴时顶边线会开缺口，细条跟着开同样的缺口 */
+  function gap(){
+    ['0','1'].forEach(function(i){
+      var v=parseFloat(bar.style.getPropertyValue('--g'+i))||0;
+      seal.style.setProperty('--s'+i,Math.max(0,v-14)+'px');
+    });
+  }
+  main.addEventListener('scroll',fit,{passive:true});
+  addEventListener('scroll',fit,{passive:true});
+  addEventListener('resize',fit);
+  new MutationObserver(gap).observe(bar,{attributes:true,attributeFilter:['style']});
+})();
+</script>
 </body>
 </html>
