@@ -10553,5 +10553,50 @@ if(window.matchMedia('(pointer:coarse)').matches){
   #p-about .stat-box, #p-about .quote-box, #p-about .pill{ background:#181715; }
 }
 </style>
+<script>
+/* 灯箱大图预解码：卡片进入视口就提前解码，手指按下时再补一次 → 首次点击不再等 */
+(function(){
+  if(!window.matchMedia || !matchMedia('(hover:none),(pointer:coarse)').matches) return;
+  var SEL = '[onclick^="openLb("] img', cache = new Map(), queue = [], busy = false, MAX = 24;
+  function urlOf(t){
+    var f = t.getAttribute('data-full');
+    return f ? new URL(f, document.baseURI).href : (t.currentSrc || t.src);
+  }
+  function warm(t){
+    var u = urlOf(t);
+    if(!u) return Promise.resolve();
+    var im = cache.get(u);
+    if(im){ cache.delete(u); } else { im = new Image(); im.decoding = 'async'; im.src = u; }
+    cache.set(u, im);                                   // 持有引用，解码结果不容易被回收
+    if(cache.size > MAX) cache.delete(cache.keys().next().value);
+    return im.decode ? im.decode().catch(function(){}) : Promise.resolve();
+  }
+  function pump(){                                      // 一张一张解，避免抢滚动和转场的帧
+    if(busy || !queue.length) return;
+    if(window._lbFlying){ setTimeout(pump, 200); return; }
+    busy = true;
+    warm(queue.shift()).then(function(){ setTimeout(function(){ busy = false; pump(); }, 30); });
+  }
+  function init(){
+    if(window.IntersectionObserver){
+      var io = new IntersectionObserver(function(es){
+        es.forEach(function(e){
+          var i = queue.indexOf(e.target);
+          if(e.isIntersecting){ if(i < 0) queue.push(e.target); }
+          else if(i >= 0) queue.splice(i, 1);
+        });
+        pump();
+      }, { rootMargin: '200px' });
+      document.querySelectorAll(SEL).forEach(function(t){ io.observe(t); });
+    }
+    document.addEventListener('pointerdown', function(e){
+      var c = e.target.closest && e.target.closest('[onclick^="openLb("]');
+      var t = c && c.querySelector('img');
+      if(t) warm(t);
+    }, { capture: true, passive: true });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>
