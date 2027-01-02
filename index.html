@@ -10583,6 +10583,39 @@ if(window.matchMedia('(pointer:coarse)').matches){
     layers.set(u, d);
     if(layers.size > GPU_MAX){ var old = layers.keys().next().value; layers.get(old).remove(); layers.delete(old); }
   }
+  /* 空跑一遍：用和飞行层相同的图层结构做一次看不见的动画，顺带让灯箱先渲染一次 */
+  var runs = 0, stopDry = null;
+  function dryRun(u){
+    if(runs >= 2 || stopDry || window._lbOpen || window._lbFlying || !document.body.animate) return;
+    var lb = document.getElementById('lb');
+    if(!lb) return;
+    runs++;
+    var st = document.getElementById('lbWarmCss');
+    if(!st){
+      st = document.createElement('style'); st.id = 'lbWarmCss';
+      st.textContent = '#lb.lb-warm{visibility:visible!important;opacity:.001!important;pointer-events:none!important;transition:none!important}#lb.lb-warm *{pointer-events:none!important}#lb.lb-warm .lb-bg{opacity:1!important}';
+      document.head.appendChild(st);
+    }
+    var root = document.createElement('div'), p = root, moving = [];
+    root.setAttribute('aria-hidden', 'true');
+    root.style.cssText = 'position:fixed;left:0;top:0;opacity:0.001;pointer-events:none;z-index:2147483646';
+    for(var n = 0; n < 5; n++){
+      var d = document.createElement('div');
+      d.style.cssText = 'width:80vw;height:60vh;overflow:hidden;will-change:transform;border-radius:10px';
+      p.appendChild(d); p = d; moving.push(d);
+    }
+    var c = new Image(); c.alt = ''; c.src = u;
+    c.style.cssText = 'width:100%;height:100%;object-fit:cover;filter:brightness(.9);will-change:transform,opacity';
+    p.appendChild(c);
+    document.body.appendChild(root);
+    lb.classList.add('lb-warm');
+    var o = { duration: 320, fill: 'both' };
+    moving.forEach(function(d){ d.animate([{ transform: 'translate3d(0,0,0) scale(.3)' }, { transform: 'translate3d(2px,2px,0) scale(1)' }], o); });
+    moving[4].animate([{ borderRadius: '30px' }, { borderRadius: '10px' }], o);
+    c.animate([{ opacity: 1 }, { opacity: 0 }], o);
+    var timer = setTimeout(function(){ stopDry(); if(runs < 2) setTimeout(function(){ dryRun(u); }, 120); }, 360);
+    stopDry = function(){ clearTimeout(timer); root.remove(); lb.classList.remove('lb-warm'); stopDry = null; };
+  }
   function warm(t){
     var u = urlOf(t);
     if(!u) return Promise.resolve();
@@ -10590,7 +10623,7 @@ if(window.matchMedia('(pointer:coarse)').matches){
     if(im){ cache.delete(u); } else { im = new Image(); im.decoding = 'async'; im.src = u; }
     cache.set(u, im);                                   // 持有引用，解码结果不容易被回收
     if(cache.size > MAX) cache.delete(cache.keys().next().value);
-    return im.decode ? im.decode().then(function(){ gpu(t, im, u); }, function(){}) : Promise.resolve();
+    return im.decode ? im.decode().then(function(){ gpu(t, im, u); dryRun(u); }, function(){}) : Promise.resolve();
   }
   function pump(){                                      // 一张一张解，避免抢滚动和转场的帧
     if(busy || !queue.length) return;
@@ -10611,6 +10644,7 @@ if(window.matchMedia('(pointer:coarse)').matches){
       document.querySelectorAll(SEL).forEach(function(t){ io.observe(t); });
     }
     document.addEventListener('pointerdown', function(e){
+      if(stopDry) stopDry();                            // 用户一碰屏幕，空跑立刻让路
       var c = e.target.closest && e.target.closest('[onclick^="openLb("]');
       var t = c && c.querySelector('img');
       if(t) warm(t);
