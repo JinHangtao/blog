@@ -1700,7 +1700,7 @@ button, a, input, label, [onclick], video {
   display:flex;
   flex-direction:column;
   /* 文章「静止态」背景的唯一来源：飞入 / 飞回时直接复用同一组值，保证前后一致 */
-  --art-rgb:13,12,11; --art-a:.72; --art-blur-px:28px; --art-sat:1.4;
+  --art-rgb:13,12,11; --art-a:.55; --art-blur-px:28px; --art-sat:1.4;
   background:rgba(var(--art-rgb),var(--art-a));
   -webkit-backdrop-filter:blur(var(--art-blur-px)) saturate(var(--art-sat));
   backdrop-filter:blur(var(--art-blur-px)) saturate(var(--art-sat));
@@ -1728,7 +1728,7 @@ button, a, input, label, [onclick], video {
     right:var(--gap);
     border-radius:var(--r);
     border:1px solid var(--line2);
-    --art-rgb:22,21,19; --art-a:.70; --art-blur-px:32px; --art-sat:1.5;
+    --art-rgb:22,21,19; --art-a:.55; --art-blur-px:32px; --art-sat:1.5;
     overflow:hidden;
   }
 }
@@ -1747,7 +1747,7 @@ button, a, input, label, [onclick], video {
   }
 }
 @media(max-width:768px){
-  #articleOverlay{ --art-rgb:22,21,19; --art-a:.70; --art-blur-px:32px; --art-sat:1.5; }  /* 与电脑端一致 */
+  #articleOverlay{ --art-rgb:22,21,19; --art-a:.55; --art-blur-px:32px; --art-sat:1.5; }  /* 与电脑端一致 */
 }
 
 /* ── 文章共享元素过渡：从被点的卡片展开 / 收回（与灯箱同一缓动与时长）──
