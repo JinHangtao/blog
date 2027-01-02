@@ -807,6 +807,10 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .about-p.dl-row{font-size:.72rem;color:color-mix(in srgb,var(--fg) 55%,transparent);margin:22px 0 2px}
 .about-p.dl-row a{color:inherit!important;border-bottom-color:color-mix(in srgb,var(--fg) 20%,transparent)!important}
 .about-p.dl-row a:hover{color:var(--gold)!important;border-bottom-color:var(--gold-d)!important}
+.lk{white-space:nowrap}
+.lk-sep{opacity:.3;margin:0 14px}
+.about-p.dl-row a{white-space:nowrap}
+@media (max-width:768px){.lk-row{display:flex;flex-wrap:wrap;column-gap:26px}.lk-row .lk-sep{display:none}.lk-row .lk:nth-of-type(3){order:1}}
 .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:26px 0}
 .stat-box{
   background:var(--card2);
@@ -2739,7 +2743,7 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
 <p class="about-p ph-reveal">如果绘画是被动和服从的，我能明显感觉到，那会是一条让我后悔和难过的路，所以报考美院时选择了其他专业，比如艺术新技术。</p>
 <p class="about-p ph-reveal">我还在探索。更有意思的东西和工具，会继续留在博客里，或者单独建成平台。谢谢屏幕前的各位嘻😄。</p>
     <p class="about-p ph-reveal" style="margin-bottom:12px;">个人原创开发 创作及排版工具应用 — Online <a href="https://atelier-mise.vercel.app/en" target="_blank" style="color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-d);">Atelier Mise 米斯 — 过程兼结果创作工作台</a></p>
-   <p class="about-p ph-reveal" style="margin-bottom:12px;">作品集 <a href="https://jinhangtao.github.io/reliquary" target="_blank" style="color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-d);">Reliquary</a><span style="opacity:0.3;margin:0 14px;">·</span>冥想视听空间 <a href="https://jinhangtao.github.io/Breathwheel/" target="_blank" style="color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-d);">Breathwheel</a><span style="opacity:0.3;margin:0 14px;">·</span><span>视频频道</span> <a href="https://www.youtube.com/@MatteoJing" target="_blank" style="color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-d);">YouTube</a></p>
+   <p class="about-p ph-reveal lk-row" style="margin-bottom:12px;"><span class="lk">作品集 <a href="https://jinhangtao.github.io/reliquary" target="_blank" style="color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-d);">Reliquary</a></span><span class="lk-sep">·</span><span class="lk">冥想视听空间 <a href="https://jinhangtao.github.io/Breathwheel/" target="_blank" style="color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-d);">Breathwheel</a></span><span class="lk-sep">·</span><span class="lk"><span>视频频道</span> <a href="https://www.youtube.com/@MatteoJing" target="_blank" style="color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-d);">YouTube</a></span></p>
     <div class="stat-row ph-reveal">
       <div class="stat-box" onclick="rippleThen(event,this,'gallery')">
         <div class="stat-title">Fine Art</div>
