@@ -10553,5 +10553,16 @@ if(window.matchMedia('(pointer:coarse)').matches){
   #p-about .stat-box, #p-about .quote-box, #p-about .pill{ background:#181715; }
 }
 </style>
+<style>
+/* PC 横屏：左侧竖向导航的圆点和标题调淡（想再调就改这四个颜色） */
+@media (min-width:769px) and (orientation:landscape){
+  .sb-nav .sb-link{
+    --fg-d:#7f7a74;   /* 未选中标题（原 #bdb7ad） */
+    --fg-dd:#55514d;  /* 未选中圆点（原 #a39d95） */
+    --parch:#bcb7ae;  /* 选中 / 悬停标题（原 #eae5dc） */
+    --gold:#94784a;   /* 选中圆点（原 #c49a52） */
+  }
+}
+</style>
 </body>
 </html>
