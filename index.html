@@ -1,7 +1,6 @@
 <!-- 
   Jin Hangtao Personal Blog
-  blog.jinhangtao.com
-  Contact: 313073310a@gmail.com / hangtao.kim@gmail.com
+  Contact: matteojinm@gmail.com
   This site was started at age 19(2025).
 -->
 <!DOCTYPE html>
@@ -184,14 +183,12 @@
 <meta name="keywords" content="金航滔,金航滔博客,金航滔的博客,金航滔作品,金航滔绘画,金航滔3D,金航滔AI,Jin Hangtao,Jin HT,JinHangtao,jinhangtao,jin hangtao blog,blog of jinhangtao,金航涛,金航涛博客,金航涛作品,博客,个人博客,创作博客">
 
 <!-- ══ SEO: canonical & robots ══ -->
-<link rel="canonical" href="https://blog.jinhangtao.com/">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta name="author" content="Jin Hangtao">
 <meta name="copyright" content="Jin Hangtao">
 
 <!-- ══ Open Graph (微信/Discord/Facebook/Line 分享预览) ══ -->
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://blog.jinhangtao.com/">
 <meta property="og:title" content="金航滔博客 | Jin Hangtao — Art · 3D · AI · Photography">
 <meta property="og:description" content="金航滔 (Jin Hangtao) 的个人博客，关于绘画、3D、AI、摄影。分享作品、创作过程与真实的创作日常。">
 <meta property="og:image" content="https://jinhangtao.github.io/blog/og-image.png">
@@ -215,99 +212,6 @@
 <!-- ══ Structured Data: 实体图谱 @graph（Person + WebSite + WebPage 互联）══ -->
 <!-- 核心思路：三个实体通过 @id 互相引用，让 Google 建立「信任之网」，
      几乎不可能把 jinhangtao/Jin Hangtao/金航滔 误判为三个不同的人 -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-
-    {
-      "@type": "Person",
-      "@id": "https://blog.jinhangtao.com/#person",
-      "name": "Jin Hangtao",
-      "alternateName": ["金航滔", "jinhangtao", "Jin HT", "JinHangtao", "金航涛"],
-      "url": "https://blog.jinhangtao.com/",
-      "image": {
-        "@type": "ImageObject",
-        "@id": "https://blog.jinhangtao.com/#personimage",
-        "url": "https://blog.jinhangtao.com/images/my-icon.png",
-        "caption": "Jin Hangtao 金航滔"
-      },
-      "description": "Jin Hangtao (金航滔, jinhangtao) is a Chinese artist and creative working across painting, 3D, AI art, photography and sound design. Born in 2006, started this blog at age 19.",
-      "jobTitle": ["Artist", "Digital Creator", "3D Artist", "Photographer"],
-      "knowsAbout": [
-        "Digital Painting", "Oil Painting", "3D Art", "Blender", "Unreal Engine",
-        "AI Art", "Stable Diffusion", "ComfyUI", "Photography", "Sound Design",
-        "REAPER", "After Effects", "Video Production"
-      ],
-      "nationality": { "@type": "Country", "name": "China" },
-      "inLanguage": ["zh-CN", "zh-TW", "en"],
-      "mainEntityOfPage": { "@id": "https://blog.jinhangtao.com/#webpage" },
-      "sameAs": [
-        "https://blog.jinhangtao.com/",
-        "https://jinhangtao.com/",
-        "https://www.instagram.com/jinhangtao/",
-        "https://space.bilibili.com/jinhangtao"
-      ]
-    },
-
-    {
-      "@type": "WebSite",
-      "@id": "https://blog.jinhangtao.com/#website",
-      "name": "Jin Hangtao Blog | 金航滔博客",
-      "alternateName": ["jinhangtao blog", "金航滔的博客", "Jin HT Blog"],
-      "url": "https://blog.jinhangtao.com/",
-      "description": "Jin Hangtao (金航滔, jinhangtao) 的个人博客，记录绘画、3D、AI、摄影与创作日常。",
-      "inLanguage": ["zh-CN", "zh-TW", "en"],
-      "author": { "@id": "https://blog.jinhangtao.com/#person" },
-      "publisher": { "@id": "https://blog.jinhangtao.com/#person" },
-      "copyrightHolder": { "@id": "https://blog.jinhangtao.com/#person" },
-      "copyrightYear": "2025",
-      "potentialAction": {
-        "@type": "ReadAction",
-        "target": "https://blog.jinhangtao.com/"
-      }
-    },
-
-    {
-      "@type": "WebPage",
-      "@id": "https://blog.jinhangtao.com/#webpage",
-      "url": "https://blog.jinhangtao.com/",
-      "name": "金航滔博客 | Jin Hangtao — Art · 3D · AI · Photography",
-      "description": "金航滔 (Jin Hangtao) 的个人博客，关于绘画、3D、AI、摄影。分享作品、创作过程与真实的创作日常。",
-      "isPartOf": { "@id": "https://blog.jinhangtao.com/#website" },
-      "about": { "@id": "https://blog.jinhangtao.com/#person" },
-      "author": { "@id": "https://blog.jinhangtao.com/#person" },
-      "datePublished": "2025-01-01",
-      "dateModified": "2026-03-13",
-      "inLanguage": ["zh-CN", "zh-TW", "en"],
-      "breadcrumb": {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Jin Hangtao Blog | 金航滔博客",
-            "item": "https://blog.jinhangtao.com/"
-          }
-        ]
-      }
-    },
-
-    {
-      "@type": "Blog",
-      "@id": "https://blog.jinhangtao.com/#blog",
-      "name": "金航滔博客 | Jin Hangtao Blog",
-      "url": "https://blog.jinhangtao.com/",
-      "description": "金航滔 (jinhangtao) 的创作博客。Jin Hangtao's creative blog covering art, 3D, AI, photography.",
-      "author": { "@id": "https://blog.jinhangtao.com/#person" },
-      "publisher": { "@id": "https://blog.jinhangtao.com/#person" },
-      "inLanguage": ["zh-CN", "zh-TW", "en"],
-      "isPartOf": { "@id": "https://blog.jinhangtao.com/#website" }
-    }
-
-  ]
-}
-</script>
 
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -7141,7 +7045,7 @@ window.applyBlogCollapse = function(root){
     "          `''MMMMM88&&&&&&&''''`\n" +
     "               'MMM8&&&&&'          \n" +
     '\n' +
-    '  \u2726  blog.jinhangtao.com  \u00b7  Roma  \u00b7  2025  \u2726\n';
+    '  \u2726  Roma  \u00b7  2025  \u2726\n';
   console.log('%c' + art, 'color:#c49a52;font-family:monospace;font-size:11px;line-height:1.5;');
   console.log('%c戳一下你', 'color:#4a4642;font-size:13px;font-style:italic;font-family:serif;');
 })();
