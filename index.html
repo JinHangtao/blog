@@ -145,8 +145,8 @@
    想调整“基准大小”只需改下面三个数字：数字越大 → 内容显得越小、一屏装得越多。 */
 (function(){
   var PHONE_W = 390;        /* 手机竖屏基准宽度（iPhone 14/15 的宽度） */
-  var TABLET_LAND_W = 1440; /* 平板横屏基准宽度（= 电脑端设计宽度） */
-  var TABLET_PORT_W = 1024; /* 平板竖屏基准宽度（仍为电脑端布局，只是更紧凑） */
+  var TABLET_LAND_W = 1280; /* 平板横屏基准宽度（= 电脑端设计宽度） */
+  var TABLET_PORT_W = 900;  /* 平板竖屏基准宽度（仍为电脑端布局，只是更紧凑） */
   var meta = document.getElementById('jh-viewport');
   if(!meta) return;
   function fit(){
@@ -10711,5 +10711,27 @@ function dlxMob(d,open){
   new MutationObserver(gap).observe(bar,{attributes:true,attributeFilter:['style']});
 })();
 </script>
+
+<style id="tablet-portrait-layout">
+/* 平板竖屏：侧栏改成顶部的横向名片，正文占满宽度。栏目导航只保留 Type 栏。删掉这一整段即可还原 */
+@media (min-width:769px) and (orientation:portrait) and (pointer:coarse){
+  html .shell{flex-direction:column;height:100vh;height:100dvh;min-height:0;box-sizing:border-box}
+  html .shell > .sb{position:static;width:auto;height:auto;overflow:visible;flex:none;
+    display:grid;grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto auto;gap:0;
+    background:var(--card);border:1px solid var(--line2);border-radius:var(--r)}
+  html .shell > .sb::before,html .shell > .sb::after{display:none}
+  html .sb > .sb-card{background:none;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html .sb > .sb-top{grid-column:1;grid-row:1 / 3;align-self:center}
+  html .sb > .sb-info{grid-column:2;grid-row:1;display:grid;grid-template-columns:.8fr 1.3fr 1.1fr;column-gap:18px;align-content:center;padding:14px 20px 6px 4px}
+  html .sb > .sb-info .sb-row{padding:6px 0;border:0;min-width:0}
+  html .sb > .sb-info .sb-val{overflow-wrap:anywhere}
+  html .sb > .sb-nav{grid-column:2;grid-row:2;flex:none;padding:0 20px 8px 4px}
+  html .sb > .sb-nav > :not(.sb-foot){display:none !important}
+  html .sb-nav .sb-foot{margin:0;padding:8px 0 2px;max-width:240px;text-align:left}
+  html .sb-nav .sb-foot::before{left:0;right:0}
+  html .sb-nav .dlx.side .dlx-btn{justify-content:flex-start}
+  html .shell > .main{position:relative;top:0;flex:1 1 0;height:auto;min-height:0}
+}
+</style>
 </body>
 </html>
