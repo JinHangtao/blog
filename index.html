@@ -818,6 +818,20 @@ html:not(.intro-done) .sb-av{transition-duration:.9s,.38s,.12s;}
 .dlx-btn svg{width:0;height:13px;margin-left:0;opacity:0;flex:none;transform:translateY(-6px);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:width .45s cubic-bezier(.32,.72,0,1),margin .45s cubic-bezier(.32,.72,0,1),opacity .35s ease,transform .5s cubic-bezier(.32,.72,0,1)}
 .dlx-btn:hover,.dlx-btn:focus-visible,.dlx.open .dlx-btn{color:var(--gold);text-shadow:0 0 14px color-mix(in srgb,var(--gold) 55%,transparent)}
 .dlx-btn:hover svg,.dlx-btn:focus-visible svg,.dlx.open .dlx-btn svg{width:13px;margin-left:8px;opacity:1;transform:none}
+/* 侧栏下载图标：和手机端一样的画圈动画 */
+/* 图标始终占位 22px，用负右边距抵消，文字在任何状态下都不移动 */
+.dlx.side .dlx-btn svg{width:22px;height:22px;margin:-1px -30px -1px 8px;transition:opacity .35s ease,transform .5s cubic-bezier(.32,.72,0,1)}
+.dlx.side .dlx-btn{transition:color .5s ease,text-shadow .5s ease}
+.dlx.side .dlx-ring{stroke-dasharray:100;stroke-dashoffset:100;opacity:0;transition:stroke-dashoffset .5s cubic-bezier(.65,0,.35,1),opacity .2s ease .3s}
+.dlx.side .dlx-btn:hover .dlx-ring,.dlx.side .dlx-btn:focus-visible .dlx-ring,.dlx.side.open .dlx-ring{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset .75s cubic-bezier(.65,0,.35,1),opacity .1s}
+@media(prefers-reduced-motion:reduce){.dlx.side .dlx-ring{transition:none!important}}
+/* 平时文字略小，悬停/展开时放大；用 scale，不改字号，避免重新排版 */
+.dlx.side .dlx-btn span{display:inline-block;transform:scale(.92);transition:transform .5s cubic-bezier(.32,.72,0,1)}
+.dlx.side .dlx-btn:hover span,.dlx.side .dlx-btn:focus-visible span,.dlx.side.open .dlx-btn span{transform:scale(1)}
+/* 页脚横线：两端各缩进 16px */
+.sb-nav .sb-foot{position:relative;border-top:0;padding-top:17px}
+.sb-nav .sb-foot::before{content:'';position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+@media(prefers-reduced-motion:reduce){.dlx.side .dlx-btn span{transition:none}}
 .dlx-in>*{opacity:0;transform:translate3d(0,8px,0);will-change:transform,opacity;backface-visibility:hidden;transition:opacity .25s ease,transform .6s cubic-bezier(.32,.72,0,1)}
 .dlx.open .dlx-in>*{opacity:1;transform:translate3d(0,0,0);transition:opacity .6s ease var(--d),transform .6s cubic-bezier(.32,.72,0,1) var(--d)}
 .dlx-cap{--d:.08s;margin-top:6px;font-size:.74rem;letter-spacing:.04em;line-height:20px;color:color-mix(in srgb,var(--fg) 60%,transparent)}
@@ -2757,7 +2771,7 @@ html[data-jh-lang="zh"] .sb-link-txt{font-size:.88rem;letter-spacing:.14em}
     <a class="sb-link"  role="button" tabindex="0" onclick="show('stmt',this);return false;">
       <div class="sb-dot"></div><span class="sb-link-txt">Statement</span>
     </a>
-    <div class="sb-foot"><div class="dlx side"><button type="button" class="dlx-btn" aria-expanded="false" onclick="dlxToggle(event,this)"><span>Apps Download</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button><div class="dlx-wrap"><div class="dlx-in"><div class="dlx-cap">本站客户端 · 手机与电脑</div><div class="dlx-row"><b>Android</b><span><a href="https://github.com/JinHangtao/blog/releases/download/v1.0/app-debug.apk">原生版</a><a href="https://github.com/JinHangtao/blog/releases/download/v1.0/app-release.apk">Flutter 版</a></span></div><div class="dlx-row"><b>Windows</b><span><a href="https://github.com/JinHangtao/blog/releases/download/v1.0/Atelier.JH.Setup.1.0.0.exe">标准版</a><a href="https://github.com/JinHangtao/blog/releases/download/v1.0/Atelier.JH_0.1.0_x64-setup.exe">Tauri 版</a></span></div><div class="dlx-tip">被浏览器拦截时，点“···”选“保留”</div></div></div></div></div>
+    <div class="sb-foot"><div class="dlx side"><button type="button" class="dlx-btn" aria-expanded="false" onclick="dlxToggle(event,this)"><span>Apps Download</span><svg viewBox="-4 -4 32 32" aria-hidden="true"><circle class="dlx-ring" cx="12" cy="12" r="13" pathLength="100" transform="rotate(180 12 12)"/><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button><div class="dlx-wrap"><div class="dlx-in"><div class="dlx-cap">本站客户端 · 手机与电脑</div><div class="dlx-row"><b>Android</b><span><a href="https://github.com/JinHangtao/blog/releases/download/v1.0/app-debug.apk">原生版</a><a href="https://github.com/JinHangtao/blog/releases/download/v1.0/app-release.apk">Flutter 版</a></span></div><div class="dlx-row"><b>Windows</b><span><a href="https://github.com/JinHangtao/blog/releases/download/v1.0/Atelier.JH.Setup.1.0.0.exe">标准版</a><a href="https://github.com/JinHangtao/blog/releases/download/v1.0/Atelier.JH_0.1.0_x64-setup.exe">Tauri 版</a></span></div><div class="dlx-tip">被浏览器拦截时，点“···”选“保留”</div></div></div></div></div>
   </div>
 
 </aside>
