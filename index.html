@@ -163,7 +163,8 @@
         if(!portrait){ meta.setAttribute('content','width=device-width, initial-scale=1.0'); return; } /* 手机横屏：保持原样 */
         target = PHONE_W;
       }else{
-        target = portrait ? TABLET_PORT_W : TABLET_LAND_W;
+        /* 竖屏用和横屏同一个缩放比例，两个方向的字号就一样大；最窄不低于 800（仍是平板布局） */
+        target = portrait ? Math.max(800, Math.round(TABLET_LAND_W * shortSide / longSide)) : TABLET_LAND_W;
       }
       var scale = Math.round(devW / target * 10000) / 10000;
       meta.setAttribute('content','width='+target+', initial-scale='+scale);
@@ -10782,5 +10783,13 @@ body.jh-rotated{animation:jhRotIn .28s ease both}
   });
 })();
 </script>
+
+<style id="tablet-type-align">
+/* 平板横竖屏字号对齐：根字号一致，并关掉 iOS/安卓横屏时的自动放大字体 */
+@media (min-width:769px) and (pointer:coarse){
+  html .main .topbar .tab,html .main .topbar .subtab,html .main .topbar .lang-btn{white-space:nowrap;flex-shrink:0}
+  html{font-size:clamp(104%, calc(104% + (100vw - 1600px) * .0004), 179%);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+}
+</style>
 </body>
 </html>
